@@ -1,0 +1,7 @@
+"scope","term_group","df","chisq","p.value"
+"pooled","condition x model",12,31.4036900826188,0.00170908710146573
+"pooled","condition x language",34,42.9264418732196,0.140209023887005
+"global-mmlu","condition x model",12,38.9630547690722,0.000106718976089463
+"global-mmlu","condition x language",34,47.1262527707412,0.0665341846529484
+"global-piqa","condition x model",12,27.1469038305795,0.00735948950295867
+"global-piqa","condition x language",34,39.1845463089801,0.248469223774378

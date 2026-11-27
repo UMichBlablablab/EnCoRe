@@ -1,0 +1,7 @@
+${CSR_WORK}/reasoning-behavior/baseline_eval/am/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-post-base-am-llama-test-v13-updated.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/langbridge/am/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-post-langbridge-am-llama-test-v13-updated.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/mt/am/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-post-mt-am-llama-test-v13-updated.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/am/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-post-native-am-llama-test-v13-updated.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/am/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-post-pp-am-llama-test-v13-updated.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/am/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-post-strategic-am-llama-test-v13-updated.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/am/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-post-synthetic-am-llama-test-v13-updated.jsonl

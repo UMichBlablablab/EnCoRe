@@ -1,0 +1,3 @@
+"analysis","formula","n","n_language","n_id","AIC","vif_rule","vif_threshold","vif_flagged"
+"adjusted","correct ~ dataset + model + switch_prompt_reasoning + switch_reasoning_answer + intra_reasoning_csw + empty_reasoning + cmi_w + m_index_w + i_index_w + burstiness_w + memory_w + fluency_w + accuracy_w + matrix_lang + (1 | language) + (1 | id)",5780,17,1437,7074.4549492632,"gvif_adjusted",2,"cmi_w=2.63; m_index_w=2.46"
+"adjusted_vif-dropped","correct ~ dataset + model + switch_prompt_reasoning + switch_reasoning_answer + intra_reasoning_csw + empty_reasoning + m_index_w + i_index_w + burstiness_w + memory_w + fluency_w + accuracy_w + matrix_lang + (1 | language) + (1 | id)",5780,17,1437,7074.10552168964,"gvif_adjusted",2,""

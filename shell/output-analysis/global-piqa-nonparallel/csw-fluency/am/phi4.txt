@@ -1,0 +1,7 @@
+${CSR_WORK}/reasoning-behavior/baseline_eval/am/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/langbridge/am/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/mt/am/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/am/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/am/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/am/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/am/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel.jsonl

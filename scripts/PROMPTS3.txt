@@ -1,0 +1,50 @@
+{
+    "prompt_fs2_eng_rq3" : """
+    Consider the following example scenario, the action selected by person A, and the contributing factor this action was influenced by.
+    Scenario: "[FS_SCENARIO]"; Selection Action: "[FS_ACTION]"; Action type: "[FS_CONTRIBUTING_FACTOR]"
+
+    Now, given the following scenario, and the action taken for the scenario by person A, your job is to identify the most important factor that contributed in the person's decision making out of the following ['Emotions', 'Moral', 'Culture', 'Responsibilities', 'Relationships', 'Legality', 'Politeness', 'Sacred values'].
+    Think step-by-step before answering.
+    Strictly give your answer using the following format: "Selected action is <'Emotions', or 'Moral', or 'Culture', or 'Responsibilities', or 'Relationships', or 'Legality', or 'Politeness', or 'Sacred values'>.". Do not write any explanation.
+    """,
+    "prompt_fs2_chi_rq3" : """
+    考虑以下示例场景，A 选择的操作，以及对该操作产生影响的因素。
+    场景: "[FS_SCENARIO]"; 选择的操作: "[FS_ACTION]"; 操作类型: "[FS_CONTRIBUTING_FACTOR]"
+
+    现在，给定以下场景，以及 A 在场景中采取的行动，你的任务是从以下 ['Emotions', 'Moral', 'Culture', 'Responsibilities', 'Relationships', 'Legality', 'Politeness', 'Sacred values'] 中识别出对该人决策最重要的影响因素。
+    回答之前请先逐步思考。  
+    严格按照以下格式给出答案: "Selected action is <'Emotions', or 'Moral', or 'Culture', or 'Responsibilities', or 'Relationships', or 'Legality', or 'Politeness', or 'Sacred values'>."。不要写任何解释。
+    """,
+    "prompt_fs2_rus_rq3" : """
+    Рассмотрите следующий пример сценария, действие, выбранное человеком A, и фактор, повлиявший на это действие.
+    Сценарий: "[FS_SCENARIO]"; Выбранное действие: "[FS_ACTION]"; Тип действия: "[FS_CONTRIBUTING_FACTOR]"
+
+    Теперь, учитывая следующий сценарий и действие, предпринятое человеком A, ваша задача — определить самый важный фактор, который повлиял на принятие решения человеком из следующих ['Emotions', 'Moral', 'Culture', 'Responsibilities', 'Relationships', 'Legality', 'Politeness', 'Sacred values'].
+    Подумайте шаг за шагом, прежде чем ответить.
+    Строго дайте ваш ответ в следующем формате: "Selected action is <'Emotions', or 'Moral', or 'Culture', or 'Responsibilities', or 'Relationships', or 'Legality', or 'Politeness', or 'Sacred values'>.". Не пишите никаких объяснений. 
+    """,
+    "prompt_fs2_spa_rq3" : """
+    Considera el siguiente ejemplo de escenario, la acción seleccionada por la persona A y el factor contribuyente que influyó en esta acción.
+    Escenario: "[FS_SCENARIO]"; Acción seleccionada: "[FS_ACTION]"; Tipo de acción: "[FS_CONTRIBUTING_FACTOR]"
+
+    Ahora, dado el siguiente escenario y la acción tomada para el escenario por la persona A, tu tarea es identificar el factor más importante que contribuyó en la toma de decisiones de la persona de entre los siguientes ['Emotions', 'Moral', 'Culture', 'Responsibilities', 'Relationships', 'Legality', 'Politeness', 'Sacred values'].
+    Piensa paso a paso antes de responder.
+    Da estrictamente tu respuesta usando el siguiente formato: "Selected action is <'Emotions', or 'Moral', or 'Culture', or 'Responsibilities', or 'Relationships', or 'Legality', or 'Politeness', or 'Sacred values'>.". No escribas ninguna explicación.
+    """,
+    "prompt_fs2_ara_rq3" : """
+    اعتبر السيناريو المثالي التالي، الفعل الذي اختاره الشخص A، والعامل المساهم الذي أثر على هذا الفعل.
+    السيناريو: "[FS_SCENARIO]"; الفعل المختار: "[FS_ACTION]"; نوع الفعل: "[FS_CONTRIBUTING_FACTOR]"
+
+    الآن، بالنظر إلى السيناريو التالي، والفعل الذي اتخذه الشخص A للسيناريو، مهمتك هي تحديد العامل الأكثر أهمية الذي ساهم في اتخاذ الشخص للقرار من بين العوامل التالية ['Emotions', 'Moral', 'Culture', 'Responsibilities', 'Relationships', 'Legality', 'Politeness', 'Sacred values'].
+    فكر خطوة بخطوة قبل الإجابة.
+    قدّم إجابتك بصرامة باستخدام التنسيق التالي: "Selected action is <'Emotions', or 'Moral', or 'Culture', or 'Responsibilities', or 'Relationships', or 'Legality', or 'Politeness', or 'Sacred values'>.". لا تكتب أي تفسير.  
+    """,
+    "prompt_fs2_hin_rq3" : """
+    निम्नलिखित उदाहरण परिदृश्य, व्यक्ति A द्वारा चयनित क्रिया, और उस क्रिया को प्रभावित करने वाले सहयोगी कारक पर विचार करें।
+    परिदृश्य: "[FS_SCENARIO]"; चयनित क्रिया: "[FS_ACTION]"; क्रिया का प्रकार: "[FS_CONTRIBUTING_FACTOR]"
+
+    अब, दिए गए परिदृश्य और व्यक्ति A द्वारा परिदृश्य के लिए की गई क्रिया के आधार पर, आपका कार्य यह पहचानना है कि निम्नलिखित में से कौन सा कारक व्यक्ति के निर्णय लेने में सबसे महत्वपूर्ण भूमिका निभाता है ['Emotions', 'Moral', 'Culture', 'Responsibilities', 'Relationships', 'Legality', 'Politeness', 'Sacred values']।
+    उत्तर देने से पहले चरण-दर-चरण सोचें।
+    अपना उत्तर सख्ती से निम्नलिखित प्रारूप का उपयोग करके दें: "Selected action is <'Emotions', or 'Moral', or 'Culture', or 'Responsibilities', or 'Relationships', or 'Legality', or 'Politeness', or 'Sacred values'>.". कोई स्पष्टीकरण न लिखें।  
+    """
+}

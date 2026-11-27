@@ -1,0 +1,5 @@
+python scripts/compute_metrics.py \
+    --generations ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/yo/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/reasoning-eval/v10  \
+    --output ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/yo/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/native-bridge-yo-DeepSeek-R1-Distill-Llama-8B-v10.jsonl \
+    --model deepseek-ai/DeepSeek-R1-Distill-Llama-8B \
+    --language yo > parsing-out/native-langbridge/yo/native-bridge-yo-DeepSeek-R1-Distill-Llama-8B-v10.txt

@@ -1,0 +1,7 @@
+${CSR_WORK}/reasoning-behavior/baseline_eval/ms/microsoft/Phi-4-reasoning/csw-outputs-post-base-ms-phi-test-v13.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/microsoft/Phi-4-reasoning/csw-outputs-post-langbridge-ms-phi-test-v13.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/mt/ms/microsoft/Phi-4-reasoning/csw-outputs-post-mt-ms-phi-test-v13.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/ms/microsoft/Phi-4-reasoning/csw-outputs-post-native-ms-phi-test-v13.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/ms/microsoft/Phi-4-reasoning/csw-outputs-post-pp-ms-phi-test-v13.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/ms/microsoft/Phi-4-reasoning/csw-outputs-post-strategic-ms-phi-test-v13.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/ms/microsoft/Phi-4-reasoning/csw-outputs-post-synthetic-ms-phi-test-v13.jsonl

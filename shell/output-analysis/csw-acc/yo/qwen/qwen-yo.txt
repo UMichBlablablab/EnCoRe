@@ -1,0 +1,5 @@
+${CSR_WORK}/reasoning-behavior/baseline_eval/yo/Qwen/Qwen3-8B/csw-outputs-post-base-yo-qwen-test-v13.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/langbridge/yo/Qwen/Qwen3-8B/csw-outputs-post-langbridge-yo-qwen-test-v13.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/mt/yo/Qwen/Qwen3-8B/csw-outputs-post-mt-yo-qwen-test-v13.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/yo/Qwen/Qwen3-8B/csw-outputs-post-pp-yo-qwen-test-v13.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/yo/Qwen/Qwen3-8B/csw-outputs-post-strategic-yo-qwen-test-v13.jsonl

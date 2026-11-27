@@ -1,0 +1,41 @@
+#!/bin/bash
+#SBATCH --job-name=lid        # Job name                                                                               
+#SBATCH --output=slurm-out/slurm-%j.out
+#SBATCH --partition=gpu
+#SBATCH --time=48:00:00                   # Max wall time
+
+#SBATCH --gres=gpu:A100:4
+
+start_time=$(date +%s)
+
+export VLLM_CACHE_ROOT=${CSR_WORK}/reasoning-behavior/models
+export HF_HOME=${CSR_WORK}/reasoning-behavior/models
+export HF_DATASETS_CACHE=${CSR_WORK}/reasoning-behavior/models
+export HF_HUB_CACHE=${CSR_WORK}/reasoning-behavior/models
+
+python scripts/lid.py \
+    ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/Qwen/Qwen3-8B/langbridge-ms-Qwen3-8B.jsonl \
+    --model meta-llama/Llama-3.3-70B-Instruct \
+    --generator Qwen/Qwen3-8B \
+    --output_dir ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/Qwen/Qwen3-8B/output-lids/meta-llama/Llama-3.3-70B-Instruct \
+    --max_tokens 4096 \
+    --temperature 0.6 \
+    --top_p 0.9 \
+    --language ms \
+    --lids ms en \
+    --top_k -1 \
+    --min_p 0 \
+    --task lid
+
+python scripts/postprocess_lid.py \
+  ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/Qwen/Qwen3-8B/output-lids/meta-llama/Llama-3.3-70B-Instruct \
+  ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/Qwen/Qwen3-8B/output-lids/meta-llama/Llama-3.3-70B-Instruct.jsonl \
+  --language ms
+
+python scripts/count_csw.py \
+  ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/Qwen/Qwen3-8B/output-lids/meta-llama/Llama-3.3-70B-Instruct.jsonl \
+  ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/Qwen/Qwen3-8B/output-lids/meta-llama/Llama-3.3-70B-Instruct/csw-samples.jsonl
+  
+end_time=$(date +%s)
+elapsed=$((end_time - start_time))
+echo "Elapsed time: $(($elapsed / 3600))h $((($elapsed / 60) % 60))m $(($elapsed % 60))s"

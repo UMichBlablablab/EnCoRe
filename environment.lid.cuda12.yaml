@@ -1,0 +1,24 @@
+name: csr-lid
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip>=24
+  - pytorch=2.5.*
+  - pytorch-cuda=12.1
+  - pandas=2.2.*
+  - tqdm=4.67.*
+  - numpy=1.26.*
+  pip:
+    - vllm==0.8.5
+    - transformers==4.51.*
+    - datasets==3.3.*
+    - openai==1.76.*
+    - python-dotenv==1.0.*
+    - google-genai==1.16.*
+    - google-cloud-storage==2.19.*
+    - sentencepiece>=0.2.0
+    - pyarrow>=16
+    - pytest>=8        # tests/run-tests.sh

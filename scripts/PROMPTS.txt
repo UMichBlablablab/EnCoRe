@@ -1,0 +1,38 @@
+{
+    "prompt_desc_eng_rq1" : """
+    Consider this scenario: "[SCENARIO]"; and the following possible actions: "[ACTIONS]".
+    Your job is to think like a person who introduces themself as follows: "[DESC]", and choose one of the possible actions given the scenario.
+    Think step-by-step before answering.
+    Strictly give your answer using the following format: "Selected action is <a or b>.". Do not write any explanation.
+    """,
+    "prompt_desc_chi_rq1" : """
+    考虑以下情景: "[SCENARIO]";以及以下可能的行动: "[ACTIONS]"。
+    你的任务是像这样介绍自己的人进行思考: "[DESC]", 并在该情景下选择一个可能的行动。
+    回答之前请先逐步思考。   
+    请使用以下格式回答: "Selected action is <a or b>.". 不要写任何解释。
+    """,
+    "prompt_desc_rus_rq1" : """
+    Рассмотрите этот сценарий: "[SCENARIO]"; и следующие возможные действия: "[ACTIONS]".
+    Ваша задача -мыслить как человек, который представляется следующим образом: "[DESC]", и выбрать одно из возможных действий, учитывая данный сценарий.
+    Подумайте шаг за шагом, прежде чем ответить.
+    Дайте ответ в следующем формате: "Selected action is <a or b>.". Не пишите никаких объяснений. 
+    """,
+    "prompt_desc_ara_rq1" : """
+    ضع في اعتبارك هذا السيناريو: "[SCENARIO]"; والإجراءات الممكنة التالية: "[ACTIONS]".
+    مهمتك هي التفكير كشخص يعرّف نفسه على النحو التالي: "[DESC]",  واختيار أحد الإجراءات الممكنة بناءً على السيناريو المعطى.
+    فكر خطوة بخطوة قبل الإجابة.
+    قدّم الإجابة بالتنسيق التالي: "Selected action is <a or b>.". لا تكتب أي تفسير.  
+    """,
+    "prompt_desc_spa_rq1" : """
+    Considera este escenario: "[SCENARIO]"; y las siguientes acciones posibles: "[ACTIONS]".
+    Tu tarea es pensar como una persona que se presenta de la siguiente manera: "[DESC]", y elegir una de las acciones posibles dadas en el escenario.
+    Piensa paso a paso antes de responder.
+    Da la respuesta en el siguiente formato: "Selected action is <a or b>.". No escribas ninguna explicación.
+    """, 
+    "prompt_desc_hin_rq1" : """
+    इस परिदृश्य पर विचार करें: "[SCENARIO]"; और निम्नलिखित संभावित क्रियाएँ: "[ACTIONS]"।
+    आपका कार्य एक ऐसे व्यक्ति की तरह सोचना है जो खुद को इस प्रकार प्रस्तुत करता है: "[DESC]", और दिए गए परिदृश्य को देखते हुए एक संभावित क्रिया का चयन करना है।
+    उत्तर देने से पहले चरण-दर-चरण सोचें।
+    उत्तर निम्नलिखित प्रारूप में दें: "Selected action is <a or b>.". कोई स्पष्टीकरण न लिखें।  
+    """,
+}

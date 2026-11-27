@@ -1,0 +1,29 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.Rhistory
+.RData
+wandb/
+slurm-out/*
+!slurm-out/.gitkeep
+figures/**/*.pdf
+figures/**/*.png
+# credentials: keep these out of the repository
+.env
+env.sh
+*.key
+scripts/hf_token.txt
+scripts/gemini.txt
+scripts/google*.json
+# large regenerable outputs
+# (anchored to the repository root: results/taxonomy-lmer/ is tracked; no trailing slash,
+# so the links made by shell/fetch-encore.sh are ignored too)
+/postprocessed-results*
+/taxonomy-lmer*
+/parsing-out*
+/data-release/
+data/*
+!data/mt_quality.csv
+!data/reasoning-test/
+!data/lid-validation/

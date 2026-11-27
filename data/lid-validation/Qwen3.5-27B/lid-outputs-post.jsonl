@@ -1,0 +1,139 @@
+{"sample_id": "professional_law/test/348", "predicted_lid": ["ms", "en"]}
+{"sample_id": "professional_law/test/639", "predicted_lid": ["ms", "en"]}
+{"sample_id": "electrical_engineering/test/46", "predicted_lid": ["ms", "en"]}
+{"sample_id": "professional_accounting/test/210", "predicted_lid": ["ms", "en"]}
+{"sample_id": "computer_security/test/30", "predicted_lid": ["ms", "en"]}
+{"sample_id": "college_medicine/test/61", "predicted_lid": ["ms", "en", "None"]}
+{"sample_id": "professional_law/test/1095", "predicted_lid": ["ms", "en"]}
+{"sample_id": "moral_scenarios/test/519", "predicted_lid": ["ms", "en"]}
+{"sample_id": "professional_psychology/test/406", "predicted_lid": ["ms", "en"]}
+{"sample_id": "professional_psychology/test/95", "predicted_lid": ["ms", "en"]}
+{"sample_id": "college_biology/test/4", "predicted_lid": ["en"]}
+{"sample_id": "professional_medicine/test/201", "predicted_lid": ["en"]}
+{"sample_id": "abstract_algebra/test/44", "predicted_lid": ["ms", "en", "None"]}
+{"sample_id": "professional_psychology/test/532", "predicted_lid": ["en"]}
+{"sample_id": "elementary_mathematics/test/211", "predicted_lid": ["en"]}
+{"sample_id": "high_school_mathematics/test/28", "predicted_lid": ["en", "None"]}
+{"sample_id": "elementary_mathematics/test/335", "predicted_lid": ["en"]}
+{"sample_id": "elementary_mathematics/test/260", "predicted_lid": ["en"]}
+{"sample_id": " high_school_biology/test/127", "predicted_lid": ["en"]}
+{"sample_id": "high_school_chemistry/test/136", "predicted_lid": ["en"]}
+{"sample_id": "abstract_algebra/test/0", "predicted_lid": ["en"]}
+{"sample_id": "abstract_algebra/test/13", "predicted_lid": ["en", "None"]}
+{"sample_id": "abstract_algebra/test/14", "predicted_lid": ["en"]}
+{"sample_id": "abstract_algebra/test/16", "predicted_lid": ["en", "None"]}
+{"sample_id": "abstract_algebra/test/26", "predicted_lid": ["en", "sw"]}
+{"sample_id": "abstract_algebra/test/35", "predicted_lid": ["en", "None"]}
+{"sample_id": "abstract_algebra/test/37", "predicted_lid": ["en", "None"]}
+{"sample_id": "abstract_algebra/test/40", "predicted_lid": ["en"]}
+{"sample_id": "abstract_algebra/test/41", "predicted_lid": ["en", "None", "sw"]}
+{"sample_id": "abstract_algebra/test/52", "predicted_lid": ["en", "None"]}
+{"sample_id": "astronomy/test/113", "predicted_lid": ["en", "sw"]}
+{"sample_id": "virology/test/53", "predicted_lid": ["en", "sw"]}
+{"sample_id": "miscellaneous/test/763", "predicted_lid": ["en", "sw"]}
+{"sample_id": "high_school_european_history/test/118", "predicted_lid": ["en", "sw"]}
+{"sample_id": "college_biology/test/19", "predicted_lid": ["en", "sw"]}
+{"sample_id": "college_chemistry/test/4", "predicted_lid": ["en", "sw"]}
+{"sample_id": "college_computer_science/test/30", "predicted_lid": ["en", "sw"]}
+{"sample_id": "college_medicine/test/137", "predicted_lid": ["en", "sw"]}
+{"sample_id": "econometrics/test/110", "predicted_lid": ["en", "sw"]}
+{"sample_id": "jurisprudence/test/19", "predicted_lid": ["en", "sw"]}
+{"sample_id": "professional_psychology/test/172", "predicted_lid": ["en", "hi"]}
+{"sample_id": "high_school_macroeconomics/test/223", "predicted_lid": ["en", "hi"]}
+{"sample_id": "machine_learning/test/100", "predicted_lid": ["en", "hi"]}
+{"sample_id": " miscellaneous/test/201", "predicted_lid": ["en", "hi"]}
+{"sample_id": "logical_fallacies/test/11", "predicted_lid": ["ne", "en", "hi"]}
+{"sample_id": "high_school_physics/test/12", "predicted_lid": ["en", "hi"]}
+{"sample_id": "high_school_computer_science/test/17", "predicted_lid": ["en", "hi"]}
+{"sample_id": "high_school_statistics/test/194", "predicted_lid": ["en", "hi"]}
+{"sample_id": "high_school_microeconomics/test/62", "predicted_lid": ["en", "hi"]}
+{"sample_id": "machine_learning/test/33", "predicted_lid": ["en", "hi"]}
+{"sample_id": "professional_accounting/test/168", "predicted_lid": ["en"]}
+{"sample_id": "nutrition/test/80", "predicted_lid": ["en"]}
+{"sample_id": "high_school_world_history/test/16", "predicted_lid": ["en"]}
+{"sample_id": "elementary_mathematics/test/8", "predicted_lid": ["en"]}
+{"sample_id": "high_school_european_history/test/1", "predicted_lid": ["en"]}
+{"sample_id": "conceptual_physics/test/19", "predicted_lid": ["en", "hi"]}
+{"sample_id": "high_school_mathematics/test/250", "predicted_lid": ["en"]}
+{"sample_id": "jurisprudence/test/5", "predicted_lid": ["en", "de"]}
+{"sample_id": "moral_scenarios/test/25", "predicted_lid": ["zh", "en"]}
+{"sample_id": "moral_scenarios/test/361", "predicted_lid": ["en"]}
+{"sample_id": "abstract_algebra/test/79", "predicted_lid": ["en", "id"]}
+{"sample_id": "business_ethics/test/23", "predicted_lid": ["en", "id"]}
+{"sample_id": "college_biology/test/6", "predicted_lid": ["en", "id"]}
+{"sample_id": "college_chemistry/test/17", "predicted_lid": ["en", "id"]}
+{"sample_id": "college_computer_science/test/91", "predicted_lid": ["id", "None", "en"]}
+{"sample_id": "econometrics/test/111", "predicted_lid": ["en", "id"]}
+{"sample_id": "conceptual_physics/test/144", "predicted_lid": ["en", "id"]}
+{"sample_id": "computer_security/test/76", "predicted_lid": ["en", "id"]}
+{"sample_id": "college_physics/test/99", "predicted_lid": ["id", "None", "en"]}
+{"sample_id": "college_medicine/test/136", "predicted_lid": ["en", "id"]}
+{"sample_id": "college_mathematics/test/7", "predicted_lid": ["en", "None"]}
+{"sample_id": "electrical_engineering/test/10.json", "predicted_lid": ["en"]}
+{"sample_id": "elementary_mathematics/test/15", "predicted_lid": ["en", "None"]}
+{"sample_id": "formal_logic/test/5", "predicted_lid": ["en"]}
+{"sample_id": "high_school_biology/test/112", "predicted_lid": ["en"]}
+{"sample_id": "high_school_chemistry/test/3", "predicted_lid": ["en", "None"]}
+{"sample_id": "high_school_computer_science/test/13", "predicted_lid": ["en"]}
+{"sample_id": "high_school_european_history/test/17", "predicted_lid": ["fr", "en", "id"]}
+{"sample_id": "high_school_mathematics/test/18", "predicted_lid": ["en", "None"]}
+{"sample_id": "high_school_microeconomics/test/203", "predicted_lid": ["en", "id"]}
+{"sample_id": "high_school_mathematics/test/1", "predicted_lid": ["en", "None"]}
+{"sample_id": "high_school_mathematics/test/12", "predicted_lid": ["en", "None"]}
+{"sample_id": "high_school_mathematics/test/145", "predicted_lid": ["en", "None", "ig"]}
+{"sample_id": "high_school_mathematics/test/146", "predicted_lid": ["en", "None"]}
+{"sample_id": "high_school_mathematics/test/148", "predicted_lid": ["en", "None"]}
+{"sample_id": "high_school_mathematics/test/104", "predicted_lid": ["en", "ig"]}
+{"sample_id": "high_school_mathematics/test/105", "predicted_lid": ["en"]}
+{"sample_id": "high_school_mathematics/test/107", "predicted_lid": ["en"]}
+{"sample_id": "high_school_mathematics/test/108", "predicted_lid": ["en", "None"]}
+{"sample_id": "high_school_mathematics/test/109", "predicted_lid": ["en", "None"]}
+{"sample_id": "professional_psychology/test/167", "predicted_lid": ["en", "ig"]}
+{"sample_id": "professional_medicine/test/129", "predicted_lid": ["en", "ig"]}
+{"sample_id": "professional_law/test/1090", "predicted_lid": ["en", "ig"]}
+{"sample_id": "professional_accounting/test/119", "predicted_lid": ["en", "ig"]}
+{"sample_id": "nutrition/test/15", "predicted_lid": ["en", "ig"]}
+{"sample_id": "moral_scenarios/test/193", "predicted_lid": ["en", "ig"]}
+{"sample_id": "machine_learning/test/98", "predicted_lid": ["en", "ig"]}
+{"sample_id": "logical_fallacies/test/158", "predicted_lid": ["en", "None", "ig"]}
+{"sample_id": "jurisprudence/test/14", "predicted_lid": ["en", "ig"]}
+{"sample_id": "high_school_world_history/test/0", "predicted_lid": ["en", "ig"]}
+{"sample_id": "high_school_us_history/test/159", "predicted_lid": ["en"]}
+{"sample_id": "high_school_us_history/test/128", "predicted_lid": ["en", "am"]}
+{"sample_id": "elementary_mathematics/test/195", "predicted_lid": ["en", "None"]}
+{"sample_id": "professional_law/test/1137", "predicted_lid": ["en", "am"]}
+{"sample_id": "high_school_biology/test/274", "predicted_lid": ["en", "am"]}
+{"sample_id": "high_school_chemistry/test/139", "predicted_lid": ["en"]}
+{"sample_id": "professional_psychology/test/38", "predicted_lid": ["en", "am"]}
+{"sample_id": "professional_accounting/test/2", "predicted_lid": ["en", "am"]}
+{"sample_id": "high_school_computer_science/test/35", "predicted_lid": ["en"]}
+{"sample_id": "abstract_algebra/test/38", "predicted_lid": ["en", "None", "am"]}
+{"sample_id": "professional_law/test/597", "predicted_lid": ["en", "he", "am"]}
+{"sample_id": "high_school_biology/test/23", "predicted_lid": ["en", "am"]}
+{"sample_id": "professional_law/test/1141", "predicted_lid": ["en", "am"]}
+{"sample_id": "high_school_european_history/test/98", "predicted_lid": ["en", "am"]}
+{"sample_id": "high_school_physics/test/71", "predicted_lid": ["en"]}
+{"sample_id": "conceptual_physics/test/59", "predicted_lid": ["en", "am"]}
+{"sample_id": "college_medicine/test/62", "predicted_lid": ["en", "am"]}
+{"sample_id": "college_biology/test/23", "predicted_lid": ["en", "am"]}
+{"sample_id": "high_school_us_history/test/9", "predicted_lid": ["en"]}
+{"sample_id": "formal_logic/test/121", "predicted_lid": ["yo", "en", "None"]}
+{"sample_id": "high_school_statistics/test/29", "predicted_lid": ["yo", "en", "None"]}
+{"sample_id": "professional_law/test/659", "predicted_lid": ["yo", "en"]}
+{"sample_id": "conceptual_physics/test/90", "predicted_lid": ["yo", "en"]}
+{"sample_id": "professional_law/test/1174", "predicted_lid": ["yo", "en"]}
+{"sample_id": "computer_security/test/14", "predicted_lid": ["yo", "en"]}
+{"sample_id": "high_school_statistics/test/47", "predicted_lid": ["yo", "en"]}
+{"sample_id": "conceptual_physics/test/215", "predicted_lid": ["yo", "en"]}
+{"sample_id": "abstract_algebra/test/11", "predicted_lid": ["yo", "en"]}
+{"sample_id": "high_school_mathematics/test/240", "predicted_lid": ["yo", "en"]}
+{"sample_id": "professional_law/test/1281", "predicted_lid": ["yo", "en"]}
+{"sample_id": "professional_law/test/208", "predicted_lid": ["yo", "en"]}
+{"sample_id": "conceptual_physics/test/80", "predicted_lid": ["yo", "en"]}
+{"sample_id": "professional_accounting/test/92", "predicted_lid": ["yo", "en"]}
+{"sample_id": "high_school_physics/test/115", "predicted_lid": ["yo", "en", "None"]}
+{"sample_id": "professional_law/test/632", "predicted_lid": ["yo", "en"]}
+{"sample_id": "elementary_mathematics/test/365", "predicted_lid": ["en"]}
+{"sample_id": "moral_scenarios/test/789", "predicted_lid": ["yo", "en"]}
+{"sample_id": "professional_law/test/373", "predicted_lid": ["yo", "en", "es"]}
+{"sample_id": "professional_medicine/test/24", "predicted_lid": ["yo", "en"]}

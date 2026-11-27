@@ -1,0 +1,7 @@
+python scripts/compute_metrics.py \
+    --generations ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/reasoning-test/v14/global-piqa-nonparallel \
+    --output ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/langbridge-sw-Qwen3-8B-gemma-test-v14-global-piqa-nonparallel.jsonl \
+    --model Qwen/Qwen3-8B \
+    --language swh_latn > parsing-out/langbridge/sw/langbridge-sw-Qwen3-8B-gemma-test-v14-global-piqa-nonparallel.txt
+
+tail -n 10 parsing-out/langbridge/sw/langbridge-sw-Qwen3-8B-gemma-test-v14-global-piqa-nonparallel.txt

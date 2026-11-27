@@ -1,0 +1,42 @@
+### llama.yaml
+### Based on examples/train_lora/llama3_lora_sft.yaml from https://llamafactory.readthedocs.io/en/latest/getting_started/sft.html
+model_name_or_path: deepseek-ai/DeepSeek-R1-Distill-Llama-8B
+
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_target: all
+
+dataset_dir: ${LLAMA_FACTORY_DIR}/data
+
+# UPDATE THIS AS NEEDED
+dataset: native-bridge-id-DeepSeek-R1-Distill-Llama-8B-train
+eval_dataset: native-bridge-id-DeepSeek-R1-Distill-Llama-8B-val
+template: deepseekr1
+cutoff_len: 4256
+output_dir: ${HF_HOME}/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/native-bridge-id-llama-v13
+run_name: native-bridge-id-DeepSeek-R1-Distill-Llama-8B-v13
+learning_rate: 1.0e-6
+eval_strategy: steps
+eval_steps: 10
+save_steps: 10
+gradient_accumulation_steps: 8 # keep default
+
+# KEEP DEFAULTS
+overwrite_cache: true # keep default
+preprocessing_num_workers: 16 # keep default
+
+logging_steps: 10 # keep default
+plot_loss: true # keep default
+overwrite_output_dir: true # keep default
+
+per_device_train_batch_size: 1 # keep default
+num_train_epochs: 3.0 # keep default
+lr_scheduler_type: cosine # keep default
+warmup_ratio: 0.1 # keep default
+bf16: true # keep default
+ddp_timeout: 180000000 # keep default
+
+per_device_eval_batch_size: 1 # keep default
+
+report_to: wandb # use wandb logging

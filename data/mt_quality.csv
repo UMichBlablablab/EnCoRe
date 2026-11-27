@@ -1,0 +1,15 @@
+# MT quality (chrF/chrF2++) by language, both translation directions.
+# en2xx and xx2en for am/hi/id/ig/sw/yo are SeamlessM4T v2 chrF2++ scores from
+# data/seamless_eval.csv. ms (Malay) uses NLLB-200 3.3B chrf++ scores from
+# data/nllb_eval.csv (eng_Latn-zsm_Latn / zsm_Latn-eng_Latn) instead. (SeamlessM4T v2 does not support
+# translation from English into Standard Malay, so NLLB-200 3.3B is used for Malay).
+# mt_mean is the simple average of mt_en2xx and mt_xx2en.
+# Both models are evaluated on FLORES-200
+language,mt_en2xx,mt_xx2en,mt_mean,system,direction_en2xx,direction_xx2en
+am,38.31,58.81,48.560,seamless,eng-amh,amh-eng
+hi,56.79,62.76,59.775,seamless,eng-hin,hin-eng
+id,68.88,65.85,67.365,seamless,eng-ind,ind-eng
+ig,40.56,53.19,46.875,seamless,eng-ibo,ibo-eng
+ms,66.30,67.80,67.050,nllb,eng_Latn-zsm_Latn,zsm_Latn-eng_Latn
+sw,59.13,62.62,60.875,seamless,eng-swh,swh-eng
+yo,22.65,41.47,32.060,seamless,eng-yor,yor-eng

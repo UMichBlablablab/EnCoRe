@@ -1,0 +1,7 @@
+${CSR_WORK}/reasoning-behavior/baseline_eval/ig/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ig/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/mt/ig/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/ig/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/ig/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/ig/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel.jsonl
+${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/ig/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel.jsonl
