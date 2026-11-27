@@ -4,6 +4,8 @@ Code to reproduce the results of *Think Multilingual, Not Harder*: the Code-Swit
 
 This repository holds the code, data for small-scale analyses, and results of the statistical modeling described in the paper. The reasoning traces, SFT datasets and LLM evaluation outputs are released as the [EnCoRe dataset](https://huggingface.co/datasets/Blablablab/EnCoRe); [Data](#data) shows how to plug it into this code.
 
+**Adapters:** [https://huggingface.co/collections/Blablablab/encore-framework-for-code-switched-reasoning](https://huggingface.co/collections/Blablablab/encore-framework-for-code-switched-reasoning)
+
 **AI Use Statement:** We used AI tools to assist in the development of this codebase and its documentation.
 
 ## Setup
