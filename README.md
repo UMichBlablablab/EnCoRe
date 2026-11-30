@@ -6,6 +6,8 @@ This repository holds the code, data for small-scale analyses, and results of th
 
 **Adapters:** [https://huggingface.co/collections/Blablablab/encore-framework-for-code-switched-reasoning](https://huggingface.co/collections/Blablablab/encore-framework-for-code-switched-reasoning)
 
+**Website:** [https://emlinking.github.io/encore/](https://emlinking.github.io/encore/)
+
 **AI Use Statement:** We used AI tools to assist in the development of this codebase and its documentation.
 
 ## Setup
