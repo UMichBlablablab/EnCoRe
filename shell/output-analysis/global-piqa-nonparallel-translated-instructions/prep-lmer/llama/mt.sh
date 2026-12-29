@@ -2,8 +2,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 
-# DeepSeek R1 Distill Llama 8B
-## General MT
 python scripts/prep_lmer_data.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/mt/ms/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/mt-ms-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl \
     postprocessed-results-global-piqa-nonparallel-translated-instructions/mt-ms-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-post.jsonl \

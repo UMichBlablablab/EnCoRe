@@ -1,22 +1,7 @@
-# analyze_fluency_validation.py
-"""
-Correlate the fluency judge's scores with a dataset's reference fluency scores.
-
-Joins the raw judge outputs written by `scripts/lid.py --task fluency`
-(fluency-outputs.jsonl) to the judge input written by
-`scripts/prep_fluency_validation.py` (which carries `reference_score`), then
-reports Spearman rho and Kendall tau-b with bootstrap 95% CIs and two-sided
-p-values, per language and pooled. Rank correlations are used because the judge scores 1-3 and the
-reference uses a different, finer scale.
-
-Judge outputs are parsed with the paper's prep_lmer_data.parse_score. Outputs it
-cannot parse are counted and excluded, never guessed.
+"""Correlate the fluency judge's scores with a dataset's reference fluency scores.
 
 Usage:
-    python scripts/analyze_fluency_validation.py \
-        --input ${CSR_WORK2}/fluency-validation/switchlingua-10lang/judge-input.jsonl \
-        --judge-outputs ${CSR_WORK2}/fluency-validation/switchlingua-10lang/fluency/fluency-outputs.jsonl \
-        --output-dir ${CSR_WORK2}/fluency-validation/switchlingua-10lang/analysis
+    python scripts/analyze_fluency_validation.py         --input ${CSR_WORK2}/fluency-validation/switchlingua-10lang/judge-input.jsonl         --judge-outputs ${CSR_WORK2}/fluency-validation/switchlingua-10lang/fluency/fluency-outputs.jsonl         --output-dir ${CSR_WORK2}/fluency-validation/switchlingua-10lang/analysis
 
 Writes correlations.csv, crosstab.csv and summary.md into --output-dir, and
 refuses to overwrite existing ones unless --force is given.
@@ -51,8 +36,8 @@ def read_jsonl(path):
 
 
 def merge(inputs, outputs):
-    """One row per judge-input row, with `judge_score` (NaN if missing) and
-    `status`: scored, unparseable, or not_judged."""
+    """One row per judge-input row, with `judge_score` (NaN if missing) and `status`: scored,
+    unparseable, or not_judged."""
     raw_by_id = {}
     for row in outputs:
         if row["sample_id"] in raw_by_id:
@@ -79,20 +64,19 @@ def merge(inputs, outputs):
 
 def _rank_correlations(judge, reference):
     """(spearman, kendall, spearman_p, kendall_p); p-values are scipy's two-sided defaults."""
-    # Either side being constant leaves the correlation undefined (NaN).
     if len(judge) < 2 or np.all(judge == judge[0]) or np.all(reference == reference[0]):
         return np.nan, np.nan, np.nan, np.nan
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         spearman = stats.spearmanr(judge, reference)
-        kendall = stats.kendalltau(judge, reference)  # tau-b: corrects for ties
+        kendall = stats.kendalltau(judge, reference)
         return (float(spearman.statistic), float(kendall.statistic),
                 float(spearman.pvalue), float(kendall.pvalue))
 
 
 def correlate(judge, reference, n_boot=1000, seed=0):
-    """Spearman rho and Kendall tau-b with percentile-bootstrap 95% intervals and
-    two-sided p-values (H0: no association)."""
+    """Spearman rho and Kendall tau-b with percentile-bootstrap 95% intervals and two-sided
+    p-values (H0: no association)."""
     judge = np.asarray(judge, dtype=float)
     reference = np.asarray(reference, dtype=float)
     spearman, kendall, spearman_p, kendall_p = _rank_correlations(judge, reference)

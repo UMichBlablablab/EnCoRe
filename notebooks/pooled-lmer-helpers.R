@@ -1,7 +1,3 @@
-# Helper functions for notebooks/pooled-lmer.R
-
-# --- Constants ---------------------------------------------------------------
-
 CONDITION_LEVELS <- c(
   "Base reasoning model",
   "Fine-tune for reasoning in English",
@@ -10,9 +6,6 @@ CONDITION_LEVELS <- c(
   "Fine-tune to perform native-language reasoning",
   "Fine-tune to perform strategically code-switched reasoning",
   "Fine-tune to perform synthetically code-switched reasoning",
-  # Gemma-teacher experiment (Qwen3-8B students trained on gemma-4-26B-A4B-it
-  # demonstrations; postprocessed-results-gemma*/). Appended so the original 7 keep
-  # their order and "Base reasoning model" stays the reference level.
   "Fine-tune for reasoning in English (Gemma demonstrations)",
   "Fine-tune to perform native-language reasoning (Gemma demonstrations)",
   "Fine-tune to perform strategically code-switched reasoning (Gemma demonstrations)",
@@ -27,16 +20,6 @@ MODEL_LEVELS <- c(
 
 DATASET_LEVELS <- c("global-mmlu", "global-piqa")
 
-# Which conditions' SFT data was created with our MT pipeline (SeamlessM4T v2, or
-# NLLB-200 3.3B for Malay; arxiv/colm2026_conference.tex:489-490). The pipeline is
-# used in the English->target direction ONLY, and only for these three conditions --
-# it is the source of `mt_used == TRUE` in the postprocessed rows (see
-# postprocessed-results*/*.jsonl). The two "into English" conditions do not run an
-# MT model at all: "machine translation" sources examples from the NLLB parallel
-# corpus (arxiv/colm2026_conference.tex:221) and "translate reasoning prompts into
-# English" uses Global MMLU's own English translations (:223) -- both have
-# `mt_used == FALSE`. Baseline and strategically code-switched conditions use no MT of any kind.
-
 MT_APPLIED <- c(
   "Base reasoning model"                                       = FALSE,
   "Fine-tune for reasoning in English"                         = TRUE,
@@ -45,51 +28,28 @@ MT_APPLIED <- c(
   "Fine-tune to perform native-language reasoning"             = TRUE,
   "Fine-tune to perform strategically code-switched reasoning" = FALSE,
   "Fine-tune to perform synthetically code-switched reasoning" = TRUE,
-  # Gemma-teacher counterparts mirror the conditions above (the Gemma English traces
-  # go through the same SeamlessM4T v2 en->sw pipeline). 
   "Fine-tune for reasoning in English (Gemma demonstrations)"                         = TRUE,
   "Fine-tune to perform native-language reasoning (Gemma demonstrations)"             = TRUE,
   "Fine-tune to perform strategically code-switched reasoning (Gemma demonstrations)" = FALSE,
   "Fine-tune to perform synthetically code-switched reasoning (Gemma demonstrations)" = TRUE
 )
 
-# CSW metrics: predictors in the correctness models, outcomes in the "CSW metrics
-# as DVs" section of pooled-lmer.R.
 CSW_DVS <- c("cmi", "m_index", "i_index", "burstiness", "memory",
              "accuracy_rating", "fluency_rating")
 
-# --coding=boundary's CSW-metric-as-DV list: CSW_DVS (still raw-scale) plus the three
-# boundary-switch flags, which dv_family()'s existing 0/1-column auto-detection
-# already fits as binomial with no further wiring needed. This is a two-part (hurdle)
-# design: intra_reasoning_csw is fit on every row, and each word-level metric DV
-# (WORD_LID_METRIC_DVS) only on intra_reasoning_csw == 1 rows -- see dv_fit_data().
-# The ratings are still fit only on rated rows via lmer()'s default na.omit.
 BOUNDARY_CSW_DVS <- c(CSW_DVS, "switch_prompt_reasoning", "switch_reasoning_answer", "intra_reasoning_csw")
 
-# Matrix-language outcomes (opt-in via --dv-models; see derive_matrix_dvs()): 0/1 flags
-# for "matrix language is English" / "is other", each vs "same as the prompt language"
-# (NA on the third level), mirroring the accuracy model's matrix_lang contrasts.
 MATRIX_LANG_DVS <- c("matrix_english", "matrix_other")
 
-# Every DV name --dv-models accepts.
 KNOWN_DV_MODELS <- unique(c(BOUNDARY_CSW_DVS, MATRIX_LANG_DVS))
 
-# The DV list the "CSW metrics as DVs" loop (and preview_formulas()) fits: --dv-models
-# verbatim when given, else BOUNDARY_CSW_DVS under --coding=boundary, else CSW_DVS.
 resolve_dv_list <- function(args) {
   if (!is.null(args$dv_models)) return(args$dv_models)
   if (identical(args$coding, "boundary")) BOUNDARY_CSW_DVS else CSW_DVS
 }
 
-# The CSW_DVS computed from word-level LID. Monolingual traces (per instance-level
-# LID) get cmi = m_index = i_index = 0 but burstiness = memory = NaN from
-# scripts/recode_csw_rows.py, so leaving them to na.omit would fit the five on
-# different row subsets.
 WORD_LID_METRIC_DVS <- c("cmi", "m_index", "i_index", "burstiness", "memory")
 
-# The rows a CSW-metric-as-DV fit uses: under --coding=boundary, only
-# intra_reasoning_csw == 1 rows for a WORD_LID_METRIC_DVS outcome (the conditional
-# part of the two-part model); every other DV / coding gets `data` unchanged.
 dv_fit_data <- function(data, dv, coding) {
   if (identical(coding, "boundary") && dv %in% WORD_LID_METRIC_DVS) {
     return(data[data$intra_reasoning_csw == 1, , drop = FALSE])
@@ -97,10 +57,6 @@ dv_fit_data <- function(data, dv, coding) {
   data
 }
 
-# VIF flagging + auto-drop-and-refit threshold (see maybe_refit_dropping_vif() and
-# the pooled-lmer.R header comment). Preferred drop order when more than one term is
-# flagged: train_exs/mt are collinear with condition by construction (each condition
-# occupies a narrow train_exs band), so they are dropped before anything else.
 VIF_THRESHOLD <- 4
 VIF_PREFERRED_DROPS <- c("train_exs", "mt")
 VIF_MODES <- c("off", "once", "step")
@@ -118,15 +74,6 @@ ADJUSTED_PREDICTORS <- c(
 )
 DV_MODEL_PREDICTORS <- c("dataset", "model", "condition", "train_exs")
 
-# --coding=boundary predictors (see recode_boundary() below)
-# A single flag, intra_reasoning_csw, is
-# sourced from instance-level (sentence-level) LID (scripts/recode_csw_rows.py),
-# a different detector than the word-level LID the metrics themselves are computed
-# from, so the two can disagree on a given row (e.g. instance-level says CSW=1 but a
-# metric is word-level NaN); The same flag
-# only CSW traces are sent to the rating judges, so
-# rated_csw is (near-)identical to intra_reasoning_csw; rated_csw is still computed by
-# recode_boundary() as an audit-only column, but is not a predictor.
 BOUNDARY_PREDICTORS <- c(
   "dataset", "model", "condition", "train_exs",
   "switch_prompt_reasoning", "switch_reasoning_answer", "intra_reasoning_csw",
@@ -140,22 +87,12 @@ BOUNDARY_SKIP_NORMALIZE <- c(
   "cmi_w", "m_index_w", "i_index_w", "burstiness_w", "memory_w", "fluency_w", "accuracy_w"
 )
 
-BOUNDARY_CSW_TERMS <- setdiff(BOUNDARY_PREDICTORS, c("dataset", "model", "condition", "train_exs"))
-
 CODING_MODES <- c("dropna", "boundary")
 
-# --mt-variant=all expands to these three (data/mt_quality.csv-derived numeric
-# columns); "none" is a fourth, valid variant that omits `mt` from every formula
-# entirely rather than selecting a column, so it is not part of `all` and has no
-# entry in MT_VARIANT_COL.
 MT_NUMERIC_VARIANTS <- c("en2xx", "directional", "mean_both")
 MT_VARIANTS <- c(MT_NUMERIC_VARIANTS, "none")
 
 MT_VARIANT_COL <- c(en2xx = "mt_en2xx", directional = "mt_directional", mean_both = "mt_mean")
-
-# --- CLI parsing -------------------------------------------------------------
-# No optparse (not installed in the `r` conda env) -- hand-rolled --key=value /
-# --flag parsing over commandArgs().
 
 DEFAULT_ARGS <- list(
   datasets = c("global-mmlu", "global-piqa"),
@@ -303,11 +240,9 @@ parse_args <- function(argv, defaults) {
   out
 }
 
-# --- Helpers: z-score, formula-building with degenerate-term auto-drop --------
-
 zscore <- function(x) {
   s <- sd(x, na.rm = TRUE)
-  if (is.na(s) || s < 1e-8) return(x)  # constant column; left as-is, dropped downstream
+  if (is.na(s) || s < 1e-8) return(x)
   (x - mean(x, na.rm = TRUE)) / s
 }
 
@@ -323,8 +258,6 @@ dv_check <- function(data, dv) {
   NA_character_
 }
 
-# "dv ~ a + b + (1 | g1) + (1 | g2)" -- shared by build_formula() and preview_formulas()
-# so the --print-formulas preview prints formulas in exactly the string form a fit uses.
 format_formula <- function(dv, fixed, groups) {
   paste(dv, "~", paste(c(fixed, paste0("(1 | ", groups, ")")), collapse = " + "))
 }
@@ -357,15 +290,6 @@ build_formula <- function(dv, candidate_fixed, groups, data) {
        kept_fixed = kept_fixed, kept_groups = kept_groups)
 }
 
-# --- Helpers: VIF rule (stepVIF-correct), drop preference, R2 shape, predictors --------
-#
-# car::vif() returns a plain named numeric vector when every fixed term has 1 df, or a
-# matrix with a GVIF^(1/(2*Df)) column as soon as any predictor is a factor (almost every
-# fit here, since `condition`/`model`/`dataset` are all factors). Per stepVIF
-# (https://search.r-project.org/CRAN/refmans/pedometrics/html/stepVIF.html), that adjusted
-# column is on a scale comparable to sqrt(VIF), so it must be compared against
-# sqrt(cutoff) rather than cutoff itself. 
-
 summarize_vif <- function(vif_out, cutoff = VIF_THRESHOLD) {
   if (is.null(vif_out)) {
     return(list(values = NULL, rule = NA_character_, cutoff = cutoff, threshold = NA_real_,
@@ -391,9 +315,6 @@ summarize_vif <- function(vif_out, cutoff = VIF_THRESHOLD) {
        flagged = flagged, max_vif = max_vif, flagged_str = flagged_str)
 }
 
-# Which flagged term maybe_refit_dropping_vif() should drop: VIF_PREFERRED_DROPS first
-# (in that order), else the single highest-VIF flagged term. NA_character_ when nothing
-# is flagged, vif_info$values is NULL, or dropping the chosen term would leave nothing.
 choose_vif_drop_term <- function(vif_info, kept_fixed, prefer = VIF_PREFERRED_DROPS) {
   if (is.null(vif_info$values) || length(vif_info$flagged) == 0) return(NA_character_)
   flagged <- intersect(vif_info$flagged, kept_fixed)
@@ -409,11 +330,6 @@ format_vif_drops <- function(terms, values) {
   paste(sprintf("%s=%.2f", terms, values[terms]), collapse = "; ")
 }
 
-# Normalizes MuMIn::r.squaredGLMM()'s two return shapes into one flat list. A gaussian
-# lmer fit returns a 1x2 matrix (R2m, R2c); a binomial glmer fit returns a 2x2 matrix with
-# rows "theoretical"/"delta" (Nakagawa's distribution-specific-variance and delta-method
-# approximations) -- the delta row is used since it is the more general approximation.
-# NULL (MuMIn unavailable, or the fit errored) degrades to NA rather than failing the run.
 parse_r2 <- function(r2_out) {
   if (is.null(r2_out)) return(list(R2m = NA_real_, R2c = NA_real_, r2_variant = "unavailable"))
   m <- if (is.matrix(r2_out)) r2_out else matrix(r2_out, nrow = 1, dimnames = list(NULL, c("R2m", "R2c")))
@@ -426,10 +342,6 @@ parse_r2 <- function(r2_out) {
   list(R2m = as.double(m[row_idx, r2m_col]), R2c = as.double(m[row_idx, r2c_col]), r2_variant = variant)
 }
 
-# Builds the fixed-effect predictor set for one fit: start from `base` (one of
-# UNADJUSTED_PREDICTORS/ADJUSTED_PREDICTORS/DV_MODEL_PREDICTORS, or a user-supplied
-# --predictors list), append any --add-covariates not already present, then remove
-# --drop-covariates and the dv itself. 
 resolve_predictors <- function(base, add = character(0), drop = character(0), dv = NULL) {
   out <- c(base, setdiff(add, base))
   out <- setdiff(out, drop)
@@ -447,13 +359,6 @@ attach_mt <- function(data, predictors, mt_variant) {
   data
 }
 
-# z-scores every numeric fixed-effect predictor in `predictors` present in `data`, using
-# the existing zscore(). 
-# `mode = "none"` returns `data` unchanged. `zscored` lists only columns actually changed,
-# so a constant predictor (left as-is by zscore()) is not reported.
-# `skip`: columns to leave untouched even though they are numeric predictors --
-# recode_boundary()'s *_w columns are already z-scored
-# and its 0/1 flag columns (switch_prompt_reasoning, rated_csw, ...) must stay 0/1.
 normalize_predictors <- function(data, predictors, dv = NULL, mode = "auto", skip = character(0)) {
   if (identical(mode, "none")) return(list(data = data, zscored = character(0)))
   zscored <- character(0)
@@ -471,15 +376,6 @@ normalize_predictors <- function(data, predictors, dv = NULL, mode = "auto", ski
   list(data = data, zscored = zscored)
 }
 
-# --- Boundary-aware recoding (--coding=boundary) ------------------------------
-#
-# coding each metric/rating as a 0/1 "was this defined for this row" flag plus a *_w column that
-# is z-scored within the flag==1 subset and 0 elsewhere -- so its coefficient is the
-# within-group slope, and the flag's own coefficient is the level effect of "this
-# didn't apply to this row" vs. the reference (defined/rated) rows.
-#
-# `df` must come from a postprocessed-results-*-recoded/
-# directory (built by recode_csw_rows.py from a postprocessed-results-*/ directory)
 BOUNDARY_REQUIRED_COLUMNS <- c(
   "switch_prompt_reasoning", "switch_reasoning_answer", "intra_reasoning_csw",
   "empty_reasoning",
@@ -487,16 +383,6 @@ BOUNDARY_REQUIRED_COLUMNS <- c(
   "fluency_rating", "accuracy_rating"
 )
 
-# Z-scores `data[[col]]` over the rows where `data[[gate]] == 1`, and returns 0 for
-# every other row 
-#
-# `gate` (intra_reasoning_csw) is sourced from a DIFFERENT detector (instance-level/
-# sentence-level LID) than the word-level LID `col` (cmi/m_index/i_index/burstiness/
-# memory) is computed from, so the two can disagree: a row can be gated in
-# (instance-level says CSW=1) while its own word-level metric is still NaN. Any such
-# NA surviving the z-score below is set to 0 too, same as if it had never been gated
-# in, WITHOUT excluding that row from the *other* gated rows' z-score (mean/sd are
-# still computed with na.rm = TRUE beforehand).
 gate_and_zscore <- function(data, col, gate) {
   x <- data[[col]]
   gated <- data[[gate]] == 1
@@ -505,10 +391,10 @@ gate_and_zscore <- function(data, col, gate) {
     vals <- x[gated]
     s <- sd(vals, na.rm = TRUE)
     if (is.na(s) || s < 1e-8) {
-      out[gated] <- 0  # constant within the gated subset -- zscore()'s own convention
+      out[gated] <- 0
     } else {
       z <- (vals - mean(vals, na.rm = TRUE)) / s
-      z[is.na(z)] <- 0  # word-level NaN on an instance-level-gated-in row
+      z[is.na(z)] <- 0
       out[gated] <- z
     }
   }
@@ -525,7 +411,6 @@ recode_boundary <- function(df) {
     )
   }
 
-  # Audit-only (not in BOUNDARY_PREDICTORS): 1 iff both ratings are present.
   df$rated_csw <- as.integer(!is.na(df$fluency_rating) & !is.na(df$accuracy_rating))
 
   df$cmi_w <- gate_and_zscore(df, "cmi", "intra_reasoning_csw")
@@ -533,7 +418,6 @@ recode_boundary <- function(df) {
   df$i_index_w <- gate_and_zscore(df, "i_index", "intra_reasoning_csw")
   df$burstiness_w <- gate_and_zscore(df, "burstiness", "intra_reasoning_csw")
   df$memory_w <- gate_and_zscore(df, "memory", "intra_reasoning_csw")
-  # Ratings share the intra_reasoning_csw gate; a CSW-but-unrated row falls back to 0.
   df$fluency_w <- gate_and_zscore(df, "fluency_rating", "intra_reasoning_csw")
   df$accuracy_w <- gate_and_zscore(df, "accuracy_rating", "intra_reasoning_csw")
 
@@ -553,13 +437,6 @@ recode_boundary <- function(df) {
   df
 }
 
-# --- matrix_lang (--include-matrix-lang) -------------------------------------------
-#
-# The trace's dominant (matrix) language relative to the row's prompt language:
-# "same" (reference), "English", or "other" (including a missing matrix language).
-# Used by pooled-lmer.R in every scope and by global-piqa-interventions-forest.R,
-# each gated by matrix_lang_qualifies() so a near-constant factor (e.g. the original
-# English-scaffolded Global PIQA prompts, ~99% English) is left out.
 derive_matrix_lang <- function(df) {
   top <- tolower(df$matrix_top_languages)
   lang <- tolower(as.character(df$language))
@@ -571,7 +448,6 @@ derive_matrix_lang <- function(df) {
   df
 }
 
-# TRUE iff >= 2 matrix_lang levels each cover >= 1% of rows; logs the level fractions.
 matrix_lang_qualifies <- function(df, label) {
   tab <- table(droplevels(df$matrix_lang))
   frac <- tab / sum(tab)
@@ -587,27 +463,14 @@ matrix_lang_qualifies <- function(df, label) {
   TRUE
 }
 
-# --- Taxonomy / CoRe corpus (paper Figure 2) -----------------------------------------
-#
-# notebooks/taxonomy-lmer-recoded.R refits Figure 2 on taxonomy-lmer-recoded/ (written by
-# scripts/recode_taxonomy_rows.py) with the SFT boundary coding above. The taxonomy
-# traces are all "Baseline" with no training data, so condition/train_exs don't exist;
-# every other term mirrors BOUNDARY_PREDICTORS. matrix_lang is added at fit time, gated
-# by matrix_lang_qualifies(), as in pooled-lmer.R.
 TAXONOMY_BOUNDARY_PREDICTORS <- setdiff(BOUNDARY_PREDICTORS, c("condition", "train_exs"))
 
-# Taxonomy trace ids are "<dataset>__<model>__<lang>__<qid>"; the (1 | id) random
-# intercept is per question, shared across models and languages, so this returns
-# "<dataset>::<qid>" (the same "::" form pooled-lmer.R gives its ids).
 taxonomy_question_id <- function(ids) {
   vapply(strsplit(ids, "__", fixed = TRUE), function(p) {
     paste0(p[1], "::", paste(p[4:length(p)], collapse = "__"))
   }, character(1))
 }
 
-# correct ("True"/"False" strings in the taxonomy files, or logical) -> 0/1 integer;
-# dataset parsed from the trace id; id -> question id (original kept as trace_id);
-# dataset/model as factors (first sorted level is the reference).
 prepare_taxonomy_df <- function(df) {
   df$correct <- as.integer(as.logical(df$correct))
   df$trace_id <- df$id
@@ -617,9 +480,6 @@ prepare_taxonomy_df <- function(df) {
   df
 }
 
-# notebooks/taxonomy-lmer-recoded.R flags: --in-dir= (relative to the repo root unless
-# absolute) and --tag= (appended to every output name, so a run on another input
-# directory -- e.g. the MMLU ProX re-scored one -- never collides with earlier outputs).
 parse_taxonomy_args <- function(argv) {
   out <- list(in_dir = "taxonomy-lmer-recoded", tag = "")
   for (a in argv) {
@@ -635,13 +495,6 @@ taxonomy_output_name <- function(stem, ext, tag) {
   paste0(stem, if (nzchar(tag)) paste0("_", tag) else "", ".", ext)
 }
 
-# --- matrix_lang (--include-matrix-lang) -------------------------------------------
-#
-# The trace's dominant (matrix) language relative to the row's prompt language:
-# "same" (reference), "English", or "other" (including a missing matrix language).
-# Used by pooled-lmer.R in every scope and by global-piqa-interventions-forest.R,
-# each gated by matrix_lang_qualifies() so a near-constant factor (e.g. the original
-# English-scaffolded Global PIQA prompts, ~99% English) is left out.
 derive_matrix_lang <- function(df) {
   top <- tolower(df$matrix_top_languages)
   lang <- tolower(as.character(df$language))
@@ -653,10 +506,6 @@ derive_matrix_lang <- function(df) {
   df
 }
 
-# derive_matrix_lang() plus the MATRIX_LANG_DVS 0/1 columns: matrix_english is 1 for
-# English, 0 for same, NA for other; matrix_other is 1 for other, 0 for same, NA for
-# English -- so each binomial fit (via na.omit) is that level vs. same, matching the
-# accuracy model's matrix_lang contrasts.
 derive_matrix_dvs <- function(df) {
   df <- derive_matrix_lang(df)
   ml <- as.character(df$matrix_lang)
@@ -665,7 +514,6 @@ derive_matrix_dvs <- function(df) {
   df
 }
 
-# TRUE iff >= 2 matrix_lang levels each cover >= 1% of rows; logs the level fractions.
 matrix_lang_qualifies <- function(df, label) {
   tab <- table(droplevels(df$matrix_lang))
   frac <- tab / sum(tab)
@@ -681,19 +529,6 @@ matrix_lang_qualifies <- function(df, label) {
   TRUE
 }
 
-# --- Loading postprocessed JSONL ----------------------------------------------
-#
-# Parses a whole file in one jsonlite::fromJSON() call (as a JSON array of the file's
-# lines) instead of one call per line + bind_rows() -- roughly 2x faster on the ~460 MB
-# Global MMLU directory -- with the NaN -> null rewrite done by PCRE (perl = TRUE), which
-# is ~40x faster than the default TRE engine on these long lines.
-#
-# Every list-valued column (a JSON array field, e.g. the recoded directories'
-# `instance_lid`) is collapsed to one comma-joined string per row ("en, am"; "" for []).
-# The per-line loader this replaced let dplyr::bind_rows() recycle a row once per array
-# element -- silently duplicating rows -- and errored outright on an empty [].
-# `matrix$top_languages` is collapsed the same way into `matrix_top_languages`, which
-# derive_matrix_lang() in pooled-lmer.R reads, and dropped from `matrix`.
 collapse_list_column <- function(x) {
   vapply(x, function(v) {
     if (is.null(v) || (length(v) == 1 && is.na(v))) NA_character_ else paste(v, collapse = ", ")
@@ -723,9 +558,6 @@ read_jsonl_flat <- function(file) {
   df
 }
 
-# "auto": binomial for a logical column or a numeric column whose non-NA values are all
-# in {0, 1} (matches `correct`'s existing unconditional glmer(family = binomial) fit);
-# gaussian otherwise. An explicit "binomial"/"gaussian" override is honored verbatim.
 dv_family <- function(data, dv, override = "auto") {
   if (override %in% c("binomial", "gaussian")) return(override)
   col <- data[[dv]]
@@ -735,10 +567,6 @@ dv_family <- function(data, dv, override = "auto") {
   if (length(x) > 0 && all(x %in% c(0, 1))) "binomial" else "gaussian"
 }
 
-# --- Saved models (--save-models / --reuse-models) -------------------------------------
-# One .rds per fit, so a figure/table can be re-derived later without refitting:
-# <dir>/<tag or "untagged">/<scope>__<analysis>__<mt_variant>.rds. `:` (as in
-# "dv:m_index") is not filename-safe everywhere, so it becomes `-`. NULL dir = not saving.
 model_rds_path <- function(dir, tag, scope, analysis, mt_variant) {
   if (is.null(dir)) return(NULL)
   tag_dir <- if (!is.null(tag) && nzchar(tag)) tag else "untagged"
@@ -746,11 +574,6 @@ model_rds_path <- function(dir, tag, scope, analysis, mt_variant) {
   file.path(dir, tag_dir, paste0(gsub(":", "-", paste(scope, analysis, mt_label, sep = "__")), ".rds"))
 }
 
-# Fit via fit_fn(), or load a previous fit from `path`. Never overwrites: an existing
-# file without reuse = TRUE is an error (pick a new --tag, or pass --reuse-models).
-# Writes to a temp file then renames, so an interrupted run can't leave a truncated .rds
-# that a later --reuse-models would trust. A NULL fit (failed) is not saved. The model is
-# passed through slim_model_env() before saving (see below).
 fit_or_load <- function(path, fit_fn, reuse = FALSE) {
   if (is.null(path)) return(fit_fn())
   if (file.exists(path)) {
@@ -771,14 +594,6 @@ fit_or_load <- function(path, fit_fn, reuse = FALSE) {
   model
 }
 
-# A (g)lmer fit's formula/terms carry the environment the formula was built in -- in
-# pooled-lmer.R that is build_formula()'s frame, which holds the entire scope data frame,
-# so a naive saveRDS() stores all of it with every model. Rebind those environments to a
-# small one holding just the model frame, under the same symbol names the fit's call uses
-# (e.g. `data = fit_data_dv`, `formula = f`), so update() -- and so
-# MuMIn::r.squaredGLMM()'s null-model refit -- still works on a reloaded model. The
-# frame already holds every variable the model uses, with na.omit's dropped rows gone.
-# Non-merMod objects pass through unchanged.
 slim_model_env <- function(model) {
   if (!methods::is(model, "merMod")) return(model)
   env <- new.env(parent = globalenv())
@@ -789,8 +604,6 @@ slim_model_env <- function(model) {
   environment(f) <- env
   data_sym <- model@call$data
   if (is.name(data_sym)) assign(as.character(data_sym), df, envir = env)
-  # lmer() stores the evaluated formula (with its environment) in @call$formula, not
-  # the symbol it was passed as.
   formula_sym <- model@call$formula
   if (is.name(formula_sym)) {
     assign(as.character(formula_sym), f, envir = env)
@@ -802,21 +615,11 @@ slim_model_env <- function(model) {
   model
 }
 
-# --- Parallel fits (--cores) -------------------------------------------------------------
-# Splits the --cores budget between the scope loop (outer) and the per-DV loop inside it
-# (inner), each >= 1, outer * inner <= total (when total >= n_outer).
 split_cores <- function(total, n_outer) {
   outer <- max(1, min(total, n_outer))
   list(outer = outer, inner = max(1, floor(total / outer)))
 }
 
-# lapply() over `xs`, in parallel via parallel::mclapply() (fork; base R, nothing to install). Each
-# worker's printed output is captured and replayed here in input order, so the log reads
-# as if the loop had run sequentially. A worker error becomes NULL plus a printed message
-# (the old per-fit tryCatch()-and-skip behavior) rather than aborting the run.
-# cores = 1 is plain lapply(): output streams live and errors propagate, exactly as the
-# old sequential loops behaved. With cores > 1, a one-line start/finish message per item
-# goes to stderr immediately (not captured), so a long parallel run still shows progress.
 par_map <- function(xs, fn, cores = 1) {
   if (cores <= 1 || length(xs) <= 1) return(lapply(xs, fn))
   run_one <- function(x) {
@@ -842,17 +645,11 @@ par_map <- function(xs, fn, cores = 1) {
   })
 }
 
-# Save-path label for one step of maybe_refit_dropping_vif() (pooled-lmer.R): the fixed
-# terms dropped so far, in their original order, e.g. "adjusted_vif-minus-train_exs+mt".
-# Each step gets its own .rds, so --reuse-models replays the same VIF drop sequence.
 vif_refit_label <- function(analysis, full_fixed, formula) {
   kept <- attr(stats::terms(formula), "term.labels")
   paste0(analysis, "_vif-minus-", paste(setdiff(full_fixed, kept), collapse = "+"))
 }
 
-# Fail fast, before any data load or fit: without --reuse-models, a tag directory that
-# already holds saved models would make fit_or_load() refuse partway through the run
-# (and, under --cores, inside a worker, where the error only skips that scope).
 assert_no_saved_models <- function(dir, tag, reuse = FALSE) {
   if (is.null(dir) || isTRUE(reuse)) return(invisible(NULL))
   tag_dir <- dirname(model_rds_path(dir, tag, "x", "x", NA))
@@ -864,24 +661,8 @@ assert_no_saved_models <- function(dir, tag, reuse = FALSE) {
   invisible(NULL)
 }
 
-# --fast-glmer: nAGQ = 0 for every binomial glmer() fit -- fixed effects are estimated in
-# the PIRLS step rather than by the outer optimizer, typically several times faster on
-# these large (1|id) fits with very close estimates. Off by default (nAGQ = 1, the
-# Laplace fits every earlier run used).
 glmer_nagq <- function(args) if (isTRUE(args$fast_glmer)) 0L else 1L
 
-# --- --print-formulas: flags-only preview -------------------------------------------------
-# Lists every regression the given flags would fit, in pooled-lmer.R's fit order (per
-# scope: unadjusted, then per --mt-variant the adjusted fit and each CSW-metric-as-DV
-# fit), without loading any data. Predictor sets are resolved exactly as the fit loop
-# resolves them (resolve_predictors() over the same base sets and add/drop lists); on top
-# of that it applies only the drops the flags alone determine -- the real run's
-# build_formula()/dv_check() also drop anything missing or constant in the loaded data,
-# which this preview cannot see. Returns the lines (pooled-lmer.R prints them and exits).
-
-# Terms (and random-effect groups) the flags alone make constant in `scope`, as
-# term -> reason. `mt` is one MT-quality score per language for every --mt-variant
-# (data/mt_quality.csv is keyed by language), so one language makes it constant.
 .flag_drops <- function(scope, args) {
   n_datasets <- if (identical(scope, "pooled")) length(args$datasets) else 1
   one <- function(x) !is.null(x) && length(x) == 1
@@ -970,7 +751,6 @@ preview_formulas <- function(args) {
         for (dv in resolve_dv_list(args)) {
           cand <- resolve_predictors(dv_base, add = c(args$add_covariates, if (include_mt) "mt"),
                                      drop = args$drop_covariates, dv = dv)
-          # The CSW-metric fits ignore --family: dv_family() always auto-detects there.
           lines <- c(lines, .preview_fit(sprintf("%s / dv:%s / %s", scope, dv, mt_variant), dv, cand,
                                          args$groups, drops, .preview_family(dv)))
         }
@@ -984,29 +764,6 @@ preview_formulas <- function(args) {
     "refit (e.g. without train_exs), which depends on the fitted model and so can't be shown here.")
 }
 
-# --- Average marginal effects (accuracy-point gains) for logistic fits ------------------
-# A log-odds coefficient has no single accuracy equivalent: the same shift adds more
-# percentage points near 50% than near 10% or 90%. compute_ames() turns one fixed predictor
-# (`focal`) of a binomial-logit glm/glmer into an average marginal effect (AME): set every
-# row of the model's own frame to the focal value, predict P(correct), average, and
-# subtract the same average at the reference value. `estimate` is on the proportion scale
-# (x100 = accuracy points); `p_ref`/`p_focal` are the two averaged accuracies.
-#   factor/character focal: each non-reference level vs. `ref_level` (default: first level)
-#   0/1 numeric focal: everyone at 1 vs. everyone at 0
-#   other numeric focal: observed values shifted by `delta` vs. observed values
-# support = "<column>" restricts each factor contrast to rows whose support group observed
-# both levels (see compute_ames()); dropped by-levels produce no row.
-# by = "<column>" (any model-frame column, incl. a random-effect grouping factor such as
-# language) averages the same per-row counterfactual predictions within each of its
-# levels, adding `by`, `by_level` and `n`; the n-weighted mean of those rows equals the
-# overall AME. by = NULL (default) keeps the original single-average output.
-# re = "fitted" (default, glmer only) keeps each row's fitted random intercepts in the
-# prediction, so the averages are on the scale of the benchmark's observed accuracy;
-# re = "none" sets them to 0 (a "typical" item/language). SEs use the delta method on the
-# fixed effects (random effects held at their fitted values), with normal-theory CIs --
-# so they ignore RE-estimation uncertainty and are somewhat too narrow; a bootMer
-# parametric bootstrap would fix that but is expensive on the pooled fits.
-# Only needs stats (+ lme4 for merMod objects); no marginaleffects/emmeans in the r env.
 .ame_parts <- function(model) {
   is_mer <- methods::is(model, "merMod")
   beta <- if (is_mer) lme4::fixef(model) else stats::coef(model)
@@ -1023,23 +780,16 @@ preview_formulas <- function(args) {
   X[, names(parts$beta), drop = FALSE]
 }
 
-# Mean predicted probability and its gradient wrt beta, for one counterfactual frame.
-# Per-row predicted probabilities and d p / d beta rows, for one counterfactual frame.
 .ame_pred <- function(parts, frame, offset) {
   X <- .ame_X(parts, frame)
   p <- stats::plogis(drop(X %*% parts$beta) + offset)
   list(p = p, dp = X * (p * (1 - p)))
 }
 
-# Mean predicted probability and its gradient wrt beta over rows `idx`.
 .ame_mean_grad <- function(pred, idx = seq_along(pred$p)) {
   list(mean = mean(pred$p[idx]), grad = colMeans(pred$dp[idx, , drop = FALSE]))
 }
 
-# The counterfactual (reference, alternative) frame pairs for `focal`, one per contrast.
-#   factor/character: each non-reference level vs. `ref_level` (default: first level)
-#   numeric with only 0/1 values: everyone at 1 vs. everyone at 0
-#   other numeric: observed values + `delta` vs. observed values (a "+delta" shift)
 .ame_contrasts <- function(mf, focal, ref_level = NULL, delta = 1) {
   col <- mf[[focal]]
   if (is.numeric(col) || is.logical(col)) {
@@ -1063,8 +813,6 @@ preview_formulas <- function(args) {
   })
 }
 
-# Per-row offset = full linear predictor minus X beta: the fitted random intercepts
-# (re = "fitted") plus any formula offset. Constant across counterfactuals.
 .ame_offset <- function(model, parts, re) {
   eta_full <- if (parts$is_mer) {
     stats::predict(model, type = "link", re.form = if (re == "fitted") NULL else NA)
@@ -1074,12 +822,6 @@ preview_formulas <- function(args) {
   unname(eta_full - drop(.ame_X(parts, parts$mf) %*% parts$beta))
 }
 
-# support = "<column>" (factor focal only): TRUE for rows whose support group was actually
-# observed at both the reference and the focal level of contrast `k`, e.g. the Gemma-teacher
-# conditions exist only for Qwen3-8B, so an interaction fit has no estimate of them for the
-# other models and their rows are left out. Several columns (e.g. c("model", "language"))
-# must each pass: a condition never run for a language (Yoruba) has an aliased
-# condition:language term, so its rows would otherwise get a main-effects-only extrapolation.
 .ame_support_keep <- function(mf, focal, k, support) {
   keep <- rep(TRUE, nrow(mf))
   if (!is.null(support) && !is.null(k$alt_value)) {
@@ -1104,8 +846,6 @@ compute_ames <- function(model, focal, ref_level = NULL, re = c("fitted", "none"
   }
   offset <- .ame_offset(model, parts, re)
 
-  # Row subsets to average over: all rows, or one subset per level of `by` (the same
-  # per-row counterfactual predictions, just averaged within each subgroup).
   subsets <- if (is.null(by)) {
     list(seq_len(nrow(mf)))
   } else {
@@ -1142,14 +882,11 @@ compute_ames <- function(model, focal, ref_level = NULL, re = c("fitted", "none"
   out$conf.low <- out$estimate - z * out$std.error
   out$conf.high <- out$estimate + z * out$std.error
   out$re <- if (parts$is_mer) re else "none"
-  # n (rows averaged over) is part of the by= output; for by = NULL it is kept only on
-  # request (.keep_n, used by ames_for_fit) so the original column set is unchanged.
   if (is.null(by) && !isTRUE(.keep_n)) out$n <- NULL else out <- out[c(setdiff(names(out), "n"), "n")]
   rownames(out) <- NULL
   out
 }
 
-# --- AMEs for one pipeline fit (pooled-lmer.R -> pooled_glmer_ames<tag>.csv) ----------
 AME_COLUMNS <- c("scope", "analysis", "by", "by_level", "n", "term", "focal", "contrast",
                  "estimate", "std.error", "conf.low", "conf.high", "p_ref", "p_focal", "re")
 
@@ -1161,10 +898,6 @@ AME_COLUMNS <- c("scope", "analysis", "by", "by_level", "n", "term", "focal", "c
   out
 }
 
-# Overall (by = "(all)") plus one block per by-variable present in the fit's model frame
-# (NA in by_vars = the overall average). Returns zero rows with the same columns for a
-# NULL / non-binomial fit, or when `focal` is not in the fit; any per-block error is
-# reported as a warning and that block skipped, so AMEs never abort a long run.
 ames_for_fit <- function(model, scope, analysis, focal = "condition",
                          by_vars = c(NA, "language", "model"), re = "fitted", support = NULL) {
   if (is.null(model)) return(.empty_ames())
@@ -1201,30 +934,6 @@ ames_for_fit <- function(model, scope, analysis, focal = "condition",
   out
 }
 
-# --- Joint mediation (--mediation) --------------------------------------------------------
-# Does the block of code-switching behaviours carry the effect of `focal` (the SFT
-# condition) on P(correct)? `model` is the outcome model of a mediation analysis: a
-# binomial-logit glm/glmer with `focal` AND the mediators (every other fixed term that
-# changes with the condition) as predictors. The design is crossed -- each unit (question
-# x language x reasoning model) is observed under the reference condition and under each
-# other one -- so a unit's observed mediator values under each condition stand in for a
-# mediator model, and correlated / gated mediators are handled jointly. For each
-# non-reference level t, over units observed under both the reference and t:
-#   p_ref    = mean P(correct), reference rows as observed
-#   p_direct = mean P(correct), reference rows with `focal` set to t (mediators unchanged)
-#   p_focal  = mean P(correct), t rows as observed
-#   Total Effect   = p_focal  - p_ref
-#   ADE            = p_direct - p_ref     (average direct effect)
-#   ACME           = p_focal  - p_direct  (average causal mediation effect, the indirect one)
-#   Prop. Mediated = ACME / Total Effect
-# so Total Effect = ADE + ACME exactly. Names follow the R `mediation` package's summary
-# (not installed in the r env; it also takes one mediator and one grouping factor only).
-# `unit`: the model-frame columns identifying a unit (those absent from the frame are
-# ignored); a unit with more than one row in a condition is an error. `focal` must not
-# have a companion term that is a function of it (e.g. train_exs) in the model. by / re /
-# SEs are as in compute_ames(): delta method on the fixed effects, so the SEs treat the
-# observed mediator values as fixed and ignore random-effect uncertainty -- use
-# boot_mediation() for intervals that do not. Long format: one row per contrast x effect.
 MEDIATION_EFFECTS <- c("ACME", "ADE", "Total Effect", "Prop. Mediated")
 
 compute_mediation <- function(model, focal = "condition", ref_level = NULL,
@@ -1260,7 +969,6 @@ compute_mediation <- function(model, focal = "condition", ref_level = NULL,
     i1 <- alt_rows[!is.na(hit)]
     i0 <- ref_rows[hit[!is.na(hit)]]
     if (length(i0) == 0) return(NULL)
-    # Reference rows with only `focal` switched to v: mediators stay at their reference values.
     cf <- mf[i0, , drop = FALSE]
     cf[[focal]] <- if (is.factor(col)) factor(rep(v, length(i0)), levels = levs) else rep(v, length(i0))
     pred_cf <- .ame_pred(parts, cf, offset[i0])
@@ -1304,10 +1012,6 @@ compute_mediation <- function(model, focal = "condition", ref_level = NULL,
   out
 }
 
-# One cluster-bootstrap resample of `data`: draw as many clusters (questions) as there
-# are, with replacement, keeping every row of a drawn cluster. A cluster drawn twice
-# becomes two clusters ("<id>_b<draw>"), so it is two random-effect levels and two sets of
-# units in the refit. `drawn` fixes the draw (cluster values, in order) instead of sampling.
 cluster_boot_sample <- function(data, cluster = "id", drawn = NULL) {
   rows <- split(seq_len(nrow(data)), as.character(data[[cluster]]))
   if (is.null(drawn)) drawn <- sample(names(rows), length(rows), replace = TRUE)
@@ -1319,7 +1023,6 @@ cluster_boot_sample <- function(data, cluster = "id", drawn = NULL) {
   out
 }
 
-# --- Mediation for one pipeline fit (pooled-lmer.R -> pooled_glmer_mediation<tag>.csv) ----
 MEDIATION_COLUMNS <- c("scope", "mt_variant", "analysis", "by", "by_level", "n_units", "term", "focal",
                        "contrast", "effect", "estimate", "std.error", "conf.low", "conf.high",
                        "boot.conf.low", "boot.conf.high", "boot.n", "p_ref", "p_direct", "p_focal", "re")
@@ -1331,8 +1034,6 @@ MEDIATION_COLUMNS <- c("scope", "mt_variant", "analysis", "by", "by_level", "n_u
   out
 }
 
-# compute_mediation() overall (NA in by_vars, by = "(all)") plus one block per by-variable
-# present in the model frame. A failing block is skipped (with a warning if `warn`).
 .mediation_blocks <- function(model, focal, by_vars, unit, re, warn = TRUE) {
   mf_names <- names(stats::model.frame(model))
   blocks <- lapply(by_vars, function(b) {
@@ -1349,14 +1050,6 @@ MEDIATION_COLUMNS <- c("scope", "mt_variant", "analysis", "by", "by_level", "n_u
   do.call(rbind, Filter(Negate(is.null), blocks))
 }
 
-# Mirrors ames_for_fit(): zero rows with the same columns for a NULL / non-binomial fit or
-# one without `focal`, so mediation never aborts a long run.
-# boot = B > 0 adds percentile intervals (boot.conf.low/high) from a cluster bootstrap:
-# B resamples of `data` (the frame the model was fit on) by `cluster` (question id; see
-# cluster_boot_sample()), each refit with `refit(resampled_data)` and decomposed again, so
-# the intervals cover the fixed effects, the random effects and the mediator values.
-# boot.n = resamples whose refit and decomposition worked. The resamples are drawn up
-# front from `seed`, so the result does not depend on `cores` (par_map()).
 mediation_for_fit <- function(model, scope, analysis, mt_variant = NA_character_, focal = "condition",
                               by_vars = c(NA, "language", "model"),
                               unit = c("dataset", "id", "language", "model"), re = "fitted",
@@ -1412,13 +1105,6 @@ mediation_for_fit <- function(model, scope, analysis, mt_variant = NA_character_
   out[MEDIATION_COLUMNS]
 }
 
-# --- Interaction fit (--ames-interaction) -------------------------------------------------
-# Turns the unadjusted fit's build_formula() result into
-#   correct ~ <fixed> + language + condition:model + condition:language + (1 | id)
-# `to_fixed` moves out of the random intercepts into the fixed terms: a fixed
-# condition:language next to (1 | language) would duplicate the language main effect.
-# An interaction is added only when every component is a kept fixed term; otherwise it is
-# recorded in `dropped`. Same list shape as build_formula().
 interaction_formula_info <- function(fi, interactions = c("condition:model", "condition:language"),
                                      to_fixed = "language") {
   move <- intersect(to_fixed, fi$kept_groups)
@@ -1437,9 +1123,6 @@ interaction_formula_info <- function(fi, interactions = c("condition:model", "co
        kept_fixed = kept_fixed, kept_groups = kept_groups)
 }
 
-# Joint Wald test that every fixed effect whose name matches `pattern` is 0:
-# chisq = b' V^-1 b on the non-aliased matching coefficients. df = 0 and NA stats when
-# nothing matches. Works for glm and merMod fits.
 wald_test_terms <- function(model, pattern, term_group = pattern) {
   b <- if (methods::is(model, "merMod")) lme4::fixef(model) else stats::coef(model)
   b <- b[!is.na(b) & grepl(pattern, names(b))]
@@ -1453,26 +1136,13 @@ wald_test_terms <- function(model, pattern, term_group = pattern) {
              p.value = stats::pchisq(chisq, length(b), lower.tail = FALSE), stringsAsFactors = FALSE)
 }
 
-# Regex for the coefficients of the a:b interaction, in either order: R names an
-# interaction's columns by the variables' order of first appearance in the formula, so
-# condition:model in a formula that lists model first gives "model<lvl>:condition<lvl>".
-# Factor levels here never contain ":".
 interaction_coef_pattern <- function(a, b) {
   sprintf("^(%s[^:]*:%s[^:]*|%s[^:]*:%s[^:]*)$", a, b, b, a)
 }
 
-# --- Focused condition x resource-level contrasts (--ames-interaction) -------------------
-# The 34-df "condition x language" Wald test spreads its power over every language pattern.
-# These ask one question per SFT condition instead: does its effect differ between Low- and
-# High/Mid-resource languages? The split is Global MMLU's dataset-card resource column
-# (= Joshi et al. 2020 classes 0-2 vs. 3-5; same source as TAXONOMY_RESOURCE_LEVELS in
-# pooled-lmer-plot-helpers.R) with High and Mid merged, since hi is the only High language
-# here. 
 AME_RESOURCE_SPLIT <- c(am = "Low", ig = "Low", sw = "Low", yo = "Low",
                         hi = "High/Mid", id = "High/Mid", ms = "High/Mid")
 
-# Group of each element of `lang` under `split` (names = by-levels, values = groups), as a
-# factor with the groups in the split's order. Errors on an unmapped level.
 language_resource_split <- function(lang, split = AME_RESOURCE_SPLIT) {
   lang <- as.character(lang)
   missing <- setdiff(unique(lang), names(split))
@@ -1485,8 +1155,6 @@ RESOURCE_CONTRAST_COLUMNS <- c("scope", "analysis", "scale", "term", "focal", "c
                                "estimate_a", "estimate_b", "estimate", "std.error",
                                "conf.low", "conf.high", "statistic", "df", "p.value")
 
-# Per-contrast rows (est, se) -> CI, 1-df chi-square, p; plus a "(joint)" row: the
-# chi-square on all per-contrast estimates with covariance S (NA if S is singular).
 .group_contrast_finish <- function(rows, S, conf.level = 0.95) {
   if (length(rows) == 0) return(NULL)
   out <- do.call(rbind, rows)
@@ -1516,13 +1184,6 @@ RESOURCE_CONTRAST_COLUMNS <- c("scope", "analysis", "scale", "term", "focal", "c
   if (length(groups) != 2) stop("need exactly two groups, got: ", paste(groups, collapse = ", "))
 }
 
-# Accuracy scale: for each non-reference level of factor `focal`, the AME (as in
-# compute_ames(by = <by>)) averaged over group_a's rows minus the same over group_b's rows,
-# with a delta-method SE (random effects held at fitted values, as in compute_ames). Rows
-# are weighted by n, so estimate_a equals the n-weighted mean of the by-level AMEs.
-# support drops a condition's unsupported rows first (e.g. Yoruba for the conditions never
-# run there); a contrast whose group has no rows left gets no row. Ends with a "(joint)"
-# row testing all per-condition differences at once (df = number of conditions).
 ame_group_contrast <- function(model, focal, by, group_of = AME_RESOURCE_SPLIT,
                                groups = unique(unname(group_of)), re = "fitted",
                                support = NULL, conf.level = 0.95) {
@@ -1566,19 +1227,11 @@ ame_group_contrast <- function(model, focal, by, group_of = AME_RESOURCE_SPLIT,
   out
 }
 
-# Name of the a:b interaction coefficient among `nms`, in either variable order, or NA.
 .interaction_coef_name <- function(nms, a, b) {
   hit <- intersect(c(paste0(a, ":", b), paste0(b, ":", a)), nms)
   if (length(hit) > 0) hit[1] else NA_character_
 }
 
-# Log-odds scale: for each non-reference level c of `focal`, the mean focal<c>:by<l>
-# coefficient over group_a's by-levels minus the same over group_b's, i.e. the difference
-# in the average log-odds SFT effect between the groups (the reference by-level counts as
-# 0; with condition:model also in the fit, this holds at every model). A by-level whose
-# coefficient is aliased (condition never run there, e.g. Yoruba) is left out of its
-# group's mean. Assumes the reference by-level was run for every condition. Ends with a
-# "(joint)" Wald row over all per-condition contrasts. n_a/n_b are NA here.
 logit_group_contrast <- function(model, focal, by, group_of = AME_RESOURCE_SPLIT,
                                  groups = unique(unname(group_of)), conf.level = 0.95) {
   parts <- .ame_parts(model)
@@ -1620,10 +1273,6 @@ logit_group_contrast <- function(model, focal, by, group_of = AME_RESOURCE_SPLIT
   if (is.null(out)) .empty_group_contrast() else out
 }
 
-# Both scales for one pipeline fit (pooled-lmer.R -> pooled_glmer_resource_contrasts<tag>.csv),
-# stacked with scope/analysis/scale. Zero rows (same columns) for a NULL / non-logit fit,
-# a fit without `focal`/`by`, or a by-level missing from `group_of` (with a warning), so
-# it never aborts a long run.
 resource_contrasts_for_fit <- function(model, scope, analysis, focal = "condition", by = "language",
                                        group_of = AME_RESOURCE_SPLIT, re = "fitted", support = NULL) {
   empty <- cbind(data.frame(scope = character(0), analysis = character(0), scale = character(0),

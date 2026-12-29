@@ -1,12 +1,5 @@
-"""Tests for shell/fetch-encore.sh, which links a download of the EnCoRe dataset release
-into the paths the analysis code reads.
-
-Use cases:
-1. --link-only links every release folder that exists to the path the code expects.
-2. A path that already exists in the repository is left untouched (never overwritten).
-3. Parts of the release that were not downloaded are skipped, and the script still succeeds.
-4. Running it twice is harmless.
-5. A release directory that does not exist is an error.
+"""Tests for shell/fetch-encore.sh, which links a download of the EnCoRe dataset release into the
+paths the analysis code reads.
 """
 import os
 import subprocess
@@ -14,18 +7,12 @@ import subprocess
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CANDIDATES = [
-    os.path.join(HERE, "..", "shell", "fetch-encore.sh"),  # public copy
-    os.path.join(HERE, "..", "export", "overlay", "shell", "fetch-encore.sh"),  # this repo
-]
-SCRIPT = next((p for p in CANDIDATES if os.path.exists(p)), CANDIDATES[0])
+SCRIPT = os.path.join(HERE, "..", "shell", "fetch-encore.sh")
 
 EVAL_DIRS = [
     "postprocessed-results-test-recoded-v2",
-    "postprocessed-results-test-full",
     "postprocessed-results-gemma-recoded-v2",
     "postprocessed-results-global-piqa-nonparallel-translated-instructions-recoded-v2",
-    "postprocessed-results-global-piqa-nonparallel-translated-instructions-full",
     "postprocessed-results-gemma-global-piqa-nonparallel-translated-instructions-recoded-v2",
 ]
 
@@ -83,7 +70,6 @@ def test_existing_path_is_not_overwritten(root, release):
     assert (mine / "keep.jsonl").read_text() == "mine\n"
     assert (root / "data" / "nllb_eval.csv").read_text() == "my own file\n"
     assert "taxonomy-lmer" in res.stdout and "exists" in res.stdout
-    # the rest is still linked
     assert (root / EVAL_DIRS[0]).is_symlink()
 
 
@@ -110,12 +96,9 @@ def test_missing_release_directory_is_an_error(root, tmp_path):
     assert "nope" in res.stderr
 
 
-# 6. Without --link-only the release is downloaded through huggingface_hub's Python API (the
-#    command-line tool was renamed between versions), restricted to the requested part.
-
 def run_download(root, release, tmp_path, *extra):
-    """Runs the script with $PYTHON replaced by a stub that records its arguments and
-    creates the release directory, as a real download would."""
+    """Runs the script with $PYTHON replaced by a stub that records its arguments and creates
+    the release directory, as a real download would."""
     log = tmp_path / "python-args.txt"
     stub = tmp_path / "fake-python"
     stub.write_text(f'#!/usr/bin/env bash\ncat > /dev/null\nprintf "%s\\n" "$@" > "{log}"\nmkdir -p "$3/misc"\n')

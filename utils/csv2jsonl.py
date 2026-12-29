@@ -1,5 +1,6 @@
-# CSV fields: prompt language,source file,sample id,cot,lid,csw
-# Target JSONL fields: prompt, thinking, input, answer, content, dataset, src_lang, tgt_lang, tgt, language, id, reference, score
+# CSV fields: prompt language,source file,sample id,cot,lid,csw Target JSONL fields: prompt,
+# thinking, input, answer, content, dataset, src_lang, tgt_lang, tgt, language, id, reference,
+# score
 import argparse
 import csv
 import json

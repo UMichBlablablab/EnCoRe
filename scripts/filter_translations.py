@@ -1,5 +1,3 @@
-# filter_translations.py
-
 import argparse
 import json
 from plot_mt_artifacts import max_star_hash_run, max_char_ngram_run, max_token_ngram_run
@@ -7,21 +5,13 @@ import re
 import tqdm
 import unicodedata
 
-# https://help.unbabel.com/hc/en-us/articles/360022961334-Language-Guidelines-Indonesian#4punctuation
-# https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=https://download.microsoft.com/download/3/b/8/3b8e0ce8-4645-44a9-a8ee-a5a9e6725eb5/ibo-nga-styleguide.pdf&ved=2ahUKEwiDurTjyPeSAxW-AzQIHbYKFPgQFnoECBoQAQ&usg=AOvVaw1U25e1RB3Cd-IyXsvWiGhD
-# https://en.wikipedia.org/wiki/Amharic#Punctuation
-# https://taj.oasis.unc.edu/Hindi.Less.01/grammar05.html
 SENT_END = r"[.!?።፧|]"
 
 def split_sentences_multilingual(text):
-    """
-    Split sentences using multilingual punctuation.
-    Keeps punctuation attached to sentences.
-    """
+    """Split sentences using multilingual punctuation."""
 
     text = text.strip()
 
-    # Split AFTER punctuation followed by whitespace
     sentences = re.split(
         rf'(?<={SENT_END})\s+',
         text
@@ -69,7 +59,7 @@ def collapse_repeating_ngrams(text, max_ngram=20):
     while i < N:
         collapsed = False
 
-        for n in range(min(max_ngram, N - i), 0, -1):  # include n=1
+        for n in range(min(max_ngram, N - i), 0, -1):
             if i + 2*n > N:
                 continue
 
@@ -80,7 +70,7 @@ def collapse_repeating_ngrams(text, max_ngram=20):
                 j += n
 
             if j > i + n:
-                output.extend(raw_tokens[i:i+n])  # keep original text
+                output.extend(raw_tokens[i:i+n])
                 i = j
                 collapsed = True
                 break

@@ -92,7 +92,6 @@ def main(input, output, language):
             elif "thinking" in item:
                 words = item["thinking"].replace("<think>", "")
                 
-                # shouldn't be in parsed thinking, but check just in case
                 if "</think>" in words:
                     words = words.split("</think>")[0]
                     
@@ -123,20 +122,17 @@ def main(input, output, language):
                         print(f"Warning: Could not detect language for word: {word}")
                         detected_lid = "OTHER"
                         lids.append(detected_lid)
-                    elif detected_lid.iso_code_639_1.name == "ZH": # need extra segmentation
+                    elif detected_lid.iso_code_639_1.name == "ZH":
                         zh_words = list(jieba.cut(word, cut_all=False))
                         
-                        # replace last word entry with zh_words
                         cleaned_words = cleaned_words[:-1] + zh_words
                         
-                        # expand detected_lid to match len(zh_words)
                         lids.extend([detected_lid.iso_code_639_1.name] * len(zh_words))
-                    elif detected_lid.iso_code_639_1.name == "JA": # need extra segmentation for Japanese
+                    elif detected_lid.iso_code_639_1.name == "JA":
                         ja_words = nagisa.tagging(word).words
-                        # replace last word entry with ja_words
                         cleaned_words = cleaned_words[:-1] + ja_words
                         lids.extend([detected_lid.iso_code_639_1.name] * len(ja_words))
-                    elif detected_lid.iso_code_639_1.name == "TH": # need extra segmentation for Thai
+                    elif detected_lid.iso_code_639_1.name == "TH":
                         th_tokenizer = Tokenizer()
                         th_words = th_tokenizer.word_tokenize(word)
                         cleaned_words = cleaned_words[:-1] + th_words
@@ -158,7 +154,6 @@ def main(input, output, language):
                         
                         zh_words = list(jieba.cut(word, cut_all=False))
                                 
-                        # replace last word entry with zh_words
                         cleaned_words = cleaned_words[:-1] + zh_words
                         
                         lids.extend([lid] * len(zh_words))
@@ -185,7 +180,6 @@ def main(input, output, language):
                         lid = "ZH"
                         zh_words = list(jieba.cut(word, cut_all=False))
                                 
-                        # replace last word entry with zh_words
                         cleaned_words = cleaned_words[:-1] + zh_words
                         
                         lids.extend([lid] * len(zh_words))
@@ -207,12 +201,10 @@ def main(input, output, language):
                         lid = "ZH"
                         zh_words = list(jieba.cut(word, cut_all=False))
                                 
-                        # replace last word entry with zh_words
                         cleaned_words = cleaned_words[:-1] + zh_words
                         
                         lids.extend([lid] * len(zh_words))
                     else:
-                        # strip non-alpha characters from edges of word and check if English
                         word = word.strip(".,!?\"'()[]{}<>")
                         if word.lower() in english_words:
                             lid = "EN"

@@ -1,26 +1,9 @@
 #!/usr/bin/env Rscript
-#
-# Paper (ICLR) figure: three-panel forest plot -- Pooled | Global MMLU | Global PIQA --
-# read from the coefficient CSVs notebooks/pooled-lmer.R writes (no refitting). Same coefficients as
-# notebooks/pooled-lmer-forest.R's single-fit plots of those fits; only the presentation
-# differs: covariates (train_exs, model, mt, dataset) are not plotted, terms get readable
-# labels (PAPER_TERM_LABELS in notebooks/paper-forest-helpers.R), the panels share one
-# y-axis ordered by the pooled estimate, and there is no title/equation.
-#
-# Run with the conda `r` env's Rscript:
+# Forest plot of each behavior's association with accuracy (Figures 3 and 5, left).
 #   Rscript notebooks/paper-forest-3panel.R [flags]
-#
-# Flags (all optional):
-#   --tag=final        read results/pooled-lmer/pooled_{glmer_coefs,lmer_fit_summary}_<tag>.csv
-#   --analysis=adjusted_vif-dropped   which fit's rows to plot (the Gemma-teacher fit, run
-#                      with --vif-mode=off, is "adjusted")
-#   --allow-missing-terms   warn about, and leave blank, a shown term a fit dropped
-#                      (default: error)
-#   --out=<path>       default figures/pooled-lmer/forest-3panel-<analysis>-en2xx_<tag>.pdf
-#   --width=5.5        inches (ICLR \textwidth)
-#   --height=3.6       inches
-#   --force            overwrite an existing --out
-
+#   --tag=TAG                          read results/pooled-lmer/pooled_glmer_coefs_<tag>.csv
+#   --analysis=adjusted_vif-dropped    --allow-missing-terms
+#   --out=PDF  --width=5.5  --height=3.6  --force (overwrite)
 suppressPackageStartupMessages({
   library(ggplot2)
   library(stringr)
@@ -60,7 +43,6 @@ p <- ggplot(d, aes(x = estimate, y = label)) +
   geom_errorbar(aes(xmin = conf.low, xmax = conf.high), width = 0.3, linewidth = 0.4, orientation = "y") +
   geom_point(size = 1.3) +
   scale_y_discrete(labels = function(x) str_wrap(x, width = 38)) +
-  # Panel titles "Pooled (n = 80,532)" break before "(n = ...)" to fit the ~1.3in panels.
   facet_wrap(~ panel, nrow = 1, labeller = as_labeller(function(x) sub(" (", "\n(", x, fixed = TRUE))) +
   labs(x = LOG_ODDS_XLAB, y = NULL) +
   theme_classic(base_size = 8, base_family = PAPER_FONT) +

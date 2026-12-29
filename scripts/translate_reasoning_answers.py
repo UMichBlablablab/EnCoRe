@@ -1,5 +1,3 @@
-# translate_reasoning_answers.py
-
 import os
 import argparse
 from datasets import Dataset as HFDataset
@@ -9,7 +7,7 @@ import torch
 import tqdm
 from transformers import SeamlessM4Tv2ForTextToText, AutoTokenizer, AutoModelForSeq2SeqLM
 
-CACHE_DIR = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models")  # Set your Hugging Face home directory
+CACHE_DIR = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models")
 MAX_REQUESTS_PER_SECOND = 2
 DELAY_BETWEEN_REQUESTS = 1 / MAX_REQUESTS_PER_SECOND
 
@@ -19,7 +17,6 @@ def main(input_jsonl, src_language, tgt_language, output_jsonl, translator, debu
          batch_size):
     print("Loading dataset from:", input_jsonl)
 
-    # Robustly read newline-delimited JSON (JSONL), skip invalid lines, and normalize fields
     records = []
     with open(input_jsonl, "r", encoding="utf8") as f:
         for i, line in enumerate(f, start=1):
@@ -32,15 +29,12 @@ def main(input_jsonl, src_language, tgt_language, output_jsonl, translator, debu
                 print(f"Warning: skipping invalid JSON on line {i}")
                 continue
 
-            # drop "reference" fields
             if "reference" in obj:
                 del obj["reference"]
 
-            # verify reasoning
             if (isinstance(obj.get("score"), bool)) or (isinstance(obj.get("score"), float) and (obj.get("score") in [0.0, 1.0])):
                 if obj["score"]:
                     
-                    # split by newlines to create reasonable sized chunks for translation
                     sentences = obj[translate_target].split("\n") 
                     
                     formatting = []
@@ -64,12 +58,11 @@ def main(input_jsonl, src_language, tgt_language, output_jsonl, translator, debu
     if len(records) == 0:
         raise ValueError("No valid records loaded from input JSONL.")
 
-    # Convert to HF Dataset for downstream processing
     data = HFDataset.from_list(records)
     
     if debug:
         print("Debug mode enabled: using only first record")
-        data = data.select(range(min(1, len(data))))  # Use .select() instead of slicing
+        data = data.select(range(min(1, len(data))))
         
         print("Sample data entry:", data[0])
 
@@ -88,13 +81,11 @@ def main(input_jsonl, src_language, tgt_language, output_jsonl, translator, debu
         model.eval()
         
         tokenizer = AutoTokenizer.from_pretrained("facebook/seamless-m4t-v2-large", cache_dir=CACHE_DIR)
-        # process in batches to avoid OOM
         
         with open(output_jsonl, "w", encoding="utf8") as out_f:
             for i in tqdm.tqdm(range(len(data)), desc="Translating"):
                 sentences = data[i]["sentences"]
                 
-                #select non-empty sentences
                 sentences = [sent for idx, sent in enumerate(sentences) if idx not in data[i]["formatting_idxs"]]
                 
                 translated_sentences = []
@@ -115,16 +106,13 @@ def main(input_jsonl, src_language, tgt_language, output_jsonl, translator, debu
                     batch_translations = tokenizer.batch_decode(outputs, skip_special_tokens=True)
                     translated_sentences.extend(batch_translations)
                 
-                    # free intermediate tensors
                     del inputs, outputs
                     
-                # add back empty lines
                 for idx, s in zip(data[i]["formatting_idxs"], data[i]["formatting"]):
                     translated_sentences.insert(idx, s)
                     
                 full_translation = "\n".join(translated_sentences)
                 
-                # Write immediately instead of buffering
                 entry = data[i]
                 entry["translation"] = full_translation
                 out_f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -138,14 +126,12 @@ def main(input_jsonl, src_language, tgt_language, output_jsonl, translator, debu
         model.eval()
         
         tokenizer = AutoTokenizer.from_pretrained("facebook/nllb-200-3.3B", cache_dir=CACHE_DIR)
-        # process in batches to avoid OOM
-        batch_size = 4  # adjust down if still OOM, up if GPU has capacity
+        batch_size = 4
 
         with open(output_jsonl, "w", encoding="utf8") as out_f:
             for i in tqdm.tqdm(range(len(data)), desc="Translating"):
                 sentences = data[i]["sentences"]
                 
-                #select non-empty sentences
                 sentences = [sent for idx, sent in enumerate(sentences) if idx not in data[i]["formatting_idxs"]]
                 
                 translated_sentences = []
@@ -166,16 +152,13 @@ def main(input_jsonl, src_language, tgt_language, output_jsonl, translator, debu
                     batch_translations = tokenizer.batch_decode(outputs, skip_special_tokens=True)
                     translated_sentences.extend(batch_translations)
                 
-                    # free intermediate tensors
                     del inputs, outputs
                     
-                # add back empty lines
                 for idx, s in zip(data[i]["formatting_idxs"], data[i]["formatting"]):
                     translated_sentences.insert(idx, s)
                     
                 full_translation = "\n".join(translated_sentences)
             
-                # Write immediately instead of buffering
                 entry = data[i]
                 entry["translation"] = full_translation
                 out_f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -202,22 +185,3 @@ if __name__ == "__main__":
          debug=args.debug,
          translate_target=args.translate_target,
          batch_size=args.batch_size)
-
-# Usage Example:
-# python translate_reasoning_answers.py \
-#     --input_jsonl data/reasoning_answers.jsonl \
-#     --src_language eng \
-#     --tgt_language spa \
-#     --output_jsonl data/reasoning_answers_translated.jsonl \
-#     --translator facebook/seamless-m4t-v2-large \
-#     --translate_target answer
-#
-# Or with NLLB-200 model:
-# python translate_reasoning_answers.py \
-#     --input_jsonl data/reasoning_answers.jsonl \
-#     --src_language eng_Latn \
-#     --tgt_language spa_Latn \
-#     --output_jsonl data/reasoning_answers_translated.jsonl \
-#     --translator facebook/nllb-200-3.3B \
-#     --translate_target answer \
-#     --debug

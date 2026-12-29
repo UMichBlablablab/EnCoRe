@@ -2,8 +2,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 
-# Phi 4 reasoning
-## Base
 python scripts/prep_lmer_data.py \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/ms/microsoft/Phi-4-reasoning/base-ms-Phi-4-reasoning-test-global-piqa-nonparallel-translated-instructions.jsonl \
     postprocessed-results-global-piqa-nonparallel-translated-instructions/base-ms-Phi-4-reasoning-test-global-piqa-nonparallel-post.jsonl \

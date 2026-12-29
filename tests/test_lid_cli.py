@@ -1,10 +1,6 @@
-# test_lid_cli.py
-#
 # Tests for scripts/lid.py's argparse wiring of the vLLM memory-tuning flags
-# (--gpu_memory_utilization / --max_model_len / --enforce_eager /
-# --tensor_parallel_size / --disable_custom_all_reduce) and the shard-splitting
-# flags (--num_shards / --shard_index). See tests/conftest.py for why heavy
-# deps are stubbed.
+# (--gpu_memory_utilization / --max_model_len / --enforce_eager / --tensor_parallel_size /
+# --disable_custom_all_reduce) and the shard-splitting flags (--num_shards / --shard_index).
 import pytest
 
 
@@ -49,12 +45,6 @@ def test_new_lid_flags_parse(load_model_env):
 
 
 def test_lid_task_only_ever_lids_the_thinking_field_not_the_answer():
-    # Regression pin: the "lid" task (scripts/recode_csw_rows.py's ground-truth
-    # source for intra_reasoning_csw) must only ever LID the <think> section, never
-    # the prompt or the answer -- see recode_csw_rows.py's module docstring for why
-    # this matters (boundary_fields() assumes instance-level LID never sees the
-    # answer text). Source-inspection test rather than exercising main() itself,
-    # which needs a real dataset + vLLM model.
     import inspect
     import lid
 

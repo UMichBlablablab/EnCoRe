@@ -1,4 +1,3 @@
-# compute_metrics.py
 # Get performance metrics for reasoning evaluation.
 # Usage examples (script requires --generations, --output, and --model):
 # 1) Run from project root:
@@ -17,10 +16,6 @@
 #
 # 5) Get help:
 #    python scripts/compute_metrics.py -h
-#
-# Notes:
-# - Each file in --generations should be a JSON file produced by the generation step (filename expected to contain the question id, e.g. "..._<question_id>.json").
-# - The --model flag is used to select model-specific answer parsing (e.g. models starting with "deepseek-ai" are supported by get_answer).
 
 from annotate_accuracy import get_correctness_global_mmlu, get_correctness_global_piqa_nonparallel
 from answer_parsing import classify_parse_failure
@@ -38,14 +33,8 @@ os.environ["HF_HOME"] = os.path.expandvars("${HF_HOME}")
 os.environ["HF_DATASETS_CACHE"] = os.path.expandvars("${HF_HOME}")
 os.environ["HF_HUB_CACHE"] = os.path.expandvars("${HF_HOME}")
 
-CACHE = os.path.expandvars("${HF_HOME}")  # Set your Hugging Face cache directory
+CACHE = os.path.expandvars("${HF_HOME}")
 
-# Global PIQA generations live inside the Global MMLU generation trees, e.g.
-# <run>/translated-instructions/global-piqa-nonparallel/*.json. That nesting has the
-# same <dir>/<dir>/<file>.json shape the Global MMLU walk in main() looks for, so
-# without an explicit skip those PIQA files get loaded as Global MMLU and trip the
-# "not supported for id extraction" NotImplementedError below. They are scored
-# separately by the shell/compute-metrics/global-piqa-nonparallel* leaves.
 GLOBAL_PIQA_DIRNAME = "global-piqa-nonparallel"
 
 def get_answer(content: str, model: str):
@@ -59,22 +48,16 @@ def get_answer(content: str, model: str):
     elif model == "ibm-granite/granite-4.0-h-tiny":
         return content.split("<|end_of_role|>")[-1].strip()
     elif model == "openai/gpt-oss-20b":
-        # <|channel|>analysis<|message|>User asks: "What is 2 + 2?" Simple arithmetic. Provide answer.<|end|>
         return content.split("<|channel|>analysis<|message|>")[-1].strip().split("<|end|>")[0].strip()
     elif model == "meta-llama/Llama-4-Scout-17B-16E-Instruct":
-        # Who is a helpful assistant?<|eot|>
         return content.split("<|eot|>")[0].strip()
     else:
         raise NotImplementedError(f"Model {model} not supported for answer extraction.")
 
 
 def _is_unparsed(correctness):
-    """True for both the None get_correctness_* returns after an exception and
-    the np.nan they return for an answer that didn't parse. Written this way
-    (rather than `correctness in {None, np.nan}`) because that only works by
-    accident: it relies on np.nan being the exact singleton object compared,
-    since NaN != NaN under ==; a `float("nan")` from anywhere else would not
-    match it."""
+    """True for both the None get_correctness_* returns after an exception and the np.nan they
+    return for an answer that didn't parse."""
     return correctness is None or (isinstance(correctness, float) and math.isnan(correctness))
 
 
@@ -83,7 +66,7 @@ def main(generations_path, output_path, model, language):
     
     parsing_errors = 0
     
-    if os.path.isdir(generations_path): #eval-otuputs
+    if os.path.isdir(generations_path):
         if generations_path.endswith("global-piqa-nonparallel"):
             
             gpiqa_meta = dict()
@@ -92,7 +75,7 @@ def main(generations_path, output_path, model, language):
             gpiqa_meta[language]["ds"] = load_dataset("mrlbenchmarks/global-piqa-nonparallel", language)["test"]
             gpiqa_meta[language]["pd"] = gpiqa_meta[language]["ds"].to_pandas()
                         
-            for ssspath in tqdm.tqdm(os.listdir(generations_path)): # files
+            for ssspath in tqdm.tqdm(os.listdir(generations_path)):
                 if not ssspath.endswith(".json"):
                     print(f"Skipping non-JSON file: {ssspath}")
                     continue
@@ -108,7 +91,6 @@ def main(generations_path, output_path, model, language):
                         "language": "",
                         "id": ""}
                  
-                # load generation
                 with open(gen_file, "r") as f:
                     try:
                         data = json.load(f)
@@ -120,10 +102,6 @@ def main(generations_path, output_path, model, language):
                     entry["input"] = data["input"]
                     raw_content = data["content"]
                     if "Ġ" in raw_content or "Ċ" in raw_content:
-                        # Raw ByteLevel-BPE markers ("Ġ"/"Ċ") in the decoded text mean this
-                        # generation came from a lossy tokenizer load (see
-                        # scripts/tokenizer_utils.py) -- the model's PROMPT was corrupted
-                        # too, not just its output, so this replace is cosmetic at best.
                         print(f"Warning: {gen_file} contains raw byte-level BPE markers "
                               f"(likely produced by a lossy tokenizer load); this "
                               f"generation may need to be rerun rather than repaired.")
@@ -132,12 +110,10 @@ def main(generations_path, output_path, model, language):
                     entry["src_lang"] = data["src_lang"]
                     entry["tgt_lang"] = data["tgt_lang"]
                     entry["tgt"] = data["tgt"]
-                    # absent from every pre-existing output (English instructions) -> None
                     entry["instruction_language"] = data.get("instruction_language")
                     
                     entry["id"] = ssspath.replace(".json", "")
                                             
-                    # robustness to data format
                     if not isinstance(entry["dataset"], str) and isinstance(entry["dataset"], list):
                         print("Warning: dataset field is a list, taking the first element.")
                         
@@ -171,17 +147,12 @@ def main(generations_path, output_path, model, language):
                         
                         entry["src_lang"] = entry["src_lang"][0]
                             
-                        # end robustness checks
                                             
-                    # required key by get_correctness_mmlu_prox
                     entry["language"] = entry["src_lang"]
                                         
-                    # extract answer (model-specific parsing)
                     entry["answer"] = get_answer(entry["content"], model)
                             
-                # annotate generation
                 if entry["dataset"] == "Global PIQA Nonparallel":
-                    # add required "reference" key to entry
                     try:
                         meta_matches = gpiqa_meta[entry["language"]]["pd"].loc[gpiqa_meta[entry["language"]]["pd"]["example_id"] == entry["id"],
                                                     "label"]
@@ -202,7 +173,6 @@ def main(generations_path, output_path, model, language):
                         entry["solution1"] = ""
                         
                         continue
-                    # end metadata matching    
                     try:
                         correctness = get_correctness_global_piqa_nonparallel(entry)
                         entry["correct"] = correctness
@@ -218,7 +188,6 @@ def main(generations_path, output_path, model, language):
                 else:
                     raise NotImplementedError(f"Dataset {entry['dataset']} not supported for metric computation.")
 
-                # save generation with annotations
                 entries.append(entry)
         else:
             
@@ -228,15 +197,15 @@ def main(generations_path, output_path, model, language):
             gmmlu_meta[language]["ds"] = load_dataset("CohereLabs/Global-MMLU", language)["test"]
             gmmlu_meta[language]["pd"] = gmmlu_meta[language]["ds"].to_pandas()
 
-            for subpath in os.listdir(generations_path):# conceptual_physicals
+            for subpath in os.listdir(generations_path):
                 if subpath.startswith(GLOBAL_PIQA_DIRNAME):
                     continue
                 if os.path.isdir(os.path.join(generations_path, subpath)):
-                    for subsubpath in os.listdir(os.path.join(generations_path, subpath)): #test
+                    for subsubpath in os.listdir(os.path.join(generations_path, subpath)):
                         if subsubpath.startswith(GLOBAL_PIQA_DIRNAME):
                             continue
                         if os.path.isdir(os.path.join(generations_path, subpath, subsubpath)):
-                            for ssspath in os.listdir(os.path.join(generations_path, subpath, subsubpath)): # files
+                            for ssspath in os.listdir(os.path.join(generations_path, subpath, subsubpath)):
                                 gen_file = os.path.join(generations_path, subpath, subsubpath, ssspath)
                                 
                                 entry = {"prompt": "",
@@ -249,7 +218,6 @@ def main(generations_path, output_path, model, language):
                                         "language": "",
                                         "id": ""}
                                 
-                                # load generation
                                 with open(gen_file, "r") as f:
                                     try:
                                         data = json.load(f)
@@ -284,7 +252,6 @@ def main(generations_path, output_path, model, language):
                                     else:
                                         raise NotImplementedError(f"Dataset {entry['dataset']} not supported for id extraction.")
                                     
-                                    # robustness to data format
                                     if not isinstance(entry["dataset"], str) and isinstance(entry["dataset"], list):
                                         print("Warning: dataset field is a list, taking the first element.")
                                         
@@ -318,17 +285,12 @@ def main(generations_path, output_path, model, language):
                                         
                                         entry["src_lang"] = entry["src_lang"][0]
                                         
-                                    # end robustness checks
                                     
-                                    # required key by get_correctness_mmlu_prox
                                     entry["language"] = entry["src_lang"]
                                 
-                                # extract answer (model-specific parsing)
                                 entry["answer"] = get_answer(entry["content"], model)
                                 
-                                # annotate generation
                                 if entry["dataset"] == "Global MMLU":
-                                    # add required "reference" key to entry
                                     try:
                                         meta_matches = gmmlu_meta[entry["language"]]["pd"].loc[gmmlu_meta[entry["language"]]["pd"]["sample_id"] == entry["id"],
                                                                                             "answer"]
@@ -355,7 +317,6 @@ def main(generations_path, output_path, model, language):
                                         entry["option_d"] = ""
                                         
                                         continue
-                                    # end metadata matching for Global MMLU
                                     
                                     try:
                                         correctness = get_correctness_global_mmlu(entry)
@@ -373,7 +334,6 @@ def main(generations_path, output_path, model, language):
                                 else:
                                     raise NotImplementedError(f"Dataset {entry['dataset']} not supported for metric computation.")
 
-                                # save generation with annotations
                                 entries.append(entry)
     else:
         print(f"Error: generations path {generations_path} is not a directory.")
@@ -381,7 +341,6 @@ def main(generations_path, output_path, model, language):
     print(f"Loaded {len(entries)} entries from {generations_path}")
     print(f"Parsing errors encountered: {parsing_errors}")
     
-    # print some correct and incorrect instances
     sample_size = min(10, len(entries))
     
     correct_samples = [e for e in entries if e["correct"] is True]
@@ -422,12 +381,10 @@ def main(generations_path, output_path, model, language):
     print(f"Unparsed by cause: " + " ".join(f"{cause}={count}" for cause, count in sorted(unparsed_causes.items())))
     print(f"Null entries: {num_null}")
     
-    # save annotated generations to JSONL
     with open(output_path, "w") as f_out:
         for entry in entries:
             f_out.write(json.dumps(entry) + "\n")
 
-    # compute metrics
     
 if __name__=="__main__":
     parser = argparse.ArgumentParser()

@@ -4,8 +4,6 @@
 #     --model Qwen/Qwen3-8B \
 #     --language id > ${CSR_ROOT}/parsing-out/parallel-prompts/id/qwen3-8b.txt
 
-# tail -n 10 ${CSR_ROOT}/parsing-out/parallel-prompts/id/qwen3-8b.txt
-
 python scripts/compute_metrics.py \
     --generations ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/id/Qwen/Qwen3-8B/reasoning-test/v13 \
     --output ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/id/Qwen/Qwen3-8B/pp-id-Qwen3-8B-test-v13.jsonl \

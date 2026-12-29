@@ -1,4 +1,3 @@
-# utils.py
 from global_mmlu_pilot import construct_prompt
 from datasets import load_from_disk
 import os
@@ -31,7 +30,6 @@ def add_question_data(example, question_data):
 
 
 def preprocess_function(example, tgt_language, metadata, prefixes, tgt_model):
-    # fetch prompts and answers in tgt_language corresponding to question id in example
     end_think_tok = ""
     
     if tgt_model in {"Qwen/Qwen3-8B", "microsoft/Phi-4-reasoning", "deepseek-ai/DeepSeek-R1-Distill-Llama-8B"}:
@@ -97,7 +95,6 @@ def apply_token_budget(data, max_output_tokens, token_budget) -> dict:
     while i < len(data):
         labels = data[i]["labels"]
         
-        # count only non-ignored tokens (-100 marks ignored)
         non_ignored = sum(1 for t in labels if t != -100)
         
         if non_ignored <= max_output_tokens:

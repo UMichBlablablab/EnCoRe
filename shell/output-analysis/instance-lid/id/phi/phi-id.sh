@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=phi-lid-id        # Job name                                                                               
+#SBATCH --job-name=phi-lid-id
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -42,15 +42,9 @@ cat shell/output-analysis/instance-lid/id/phi/lid-outputs-post.jsonl | \
     grep "synthetic-csw-id-Phi-4-reasoning-test-v13.jsonl" \
     > shell/output-analysis/instance-lid/id/phi/lid-outputs-post-synthetic-id-phi-test-v13.jsonl
 
-
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-synthetic-id-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/id/microsoft/Phi-4-reasoning/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-synthetic-id-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/id/microsoft/Phi-4-reasoning/synthetic-csw-id-Phi-4-reasoning-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/id/microsoft/Phi-4-reasoning/csw-outputs-post-synthetic-id-phi-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/id/microsoft/Phi-4-reasoning/csw-ids.jsonl \
@@ -72,11 +66,6 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-base-id-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/id/microsoft/Phi-4-reasoning/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-base-id-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/baseline_eval/id/microsoft/Phi-4-reasoning/base-id-phi4-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/baseline_eval/id/microsoft/Phi-4-reasoning/csw-outputs-post-base-id-phi-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/id/microsoft/Phi-4-reasoning/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/id/microsoft/Phi-4-reasoning/base-id-phi4-test-v13.jsonl \
@@ -89,11 +78,6 @@ cat shell/output-analysis/instance-lid/id/phi/lid-outputs-post.jsonl | \
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-langbridge-id-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/id/microsoft/Phi-4-reasoning/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-langbridge-id-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/id/microsoft/Phi-4-reasoning/langbridge-id-Phi-4-reasoning-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/id/microsoft/Phi-4-reasoning/csw-outputs-post-langbridge-id-phi-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/id/microsoft/Phi-4-reasoning/csw-ids.jsonl \
@@ -115,11 +99,6 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-mt-id-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/mt/id/microsoft/Phi-4-reasoning/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-mt-id-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/mt/id/microsoft/Phi-4-reasoning/phi-4-mt-id-reasoning-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/mt/id/microsoft/Phi-4-reasoning/csw-outputs-post-mt-id-phi-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/mt/id/microsoft/Phi-4-reasoning/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/mt/id/microsoft/Phi-4-reasoning/phi-4-mt-id-reasoning-test-v13.jsonl \
@@ -132,11 +111,6 @@ cat shell/output-analysis/instance-lid/id/phi/lid-outputs-post.jsonl | \
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-native-id-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/id/microsoft/Phi-4-reasoning/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-native-id-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/id/microsoft/Phi-4-reasoning/native-bridge-id-Phi-4-reasoning-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/id/microsoft/Phi-4-reasoning/csw-outputs-post-native-id-phi-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/id/microsoft/Phi-4-reasoning/csw-ids.jsonl \
@@ -151,11 +125,6 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-pp-id-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/id/microsoft/Phi-4-reasoning/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-pp-id-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/id/microsoft/Phi-4-reasoning/phi-4-pp-id-reasoning-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/id/microsoft/Phi-4-reasoning/csw-outputs-post-pp-id-phi-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/id/microsoft/Phi-4-reasoning/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/id/microsoft/Phi-4-reasoning/phi-4-pp-id-reasoning-test-v13.jsonl \
@@ -168,11 +137,6 @@ cat shell/output-analysis/instance-lid/id/phi/lid-outputs-post.jsonl | \
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-strategic-id-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/id/microsoft/Phi-4-reasoning/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/id/phi/lid-outputs-post-strategic-id-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/id/microsoft/Phi-4-reasoning/strategic-csw-id-microsoft-Phi-4-reasoning-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/id/microsoft/Phi-4-reasoning/csw-outputs-post-strategic-id-phi-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/id/microsoft/Phi-4-reasoning/csw-ids.jsonl \

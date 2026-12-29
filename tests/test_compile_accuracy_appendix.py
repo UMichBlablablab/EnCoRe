@@ -1,14 +1,6 @@
-# test_compile_accuracy_appendix.py
-#
-# scripts/compile_accuracy_appendix.py compiles strict accuracy (unparseable answers
-# scored incorrect) across Global MMLU and both Global PIQA prompt variants
-# (English-framed and translated-instructions) into one LaTeX longtable for the paper
-# appendix. It reuses scripts/compile_global_piqa_accuracy.py's condition/model/
-# language constants and Wilson CI helper so the two tables can never drift.
-#
-# The translated-instructions dataset has no postprocessed data yet (its Slurm
-# pipeline has not been run -- see README "Global PIQA with translated instructions"),
-# so the loader must treat a missing dataset directory as "no cells yet", not an error.
+# scripts/compile_accuracy_appendix.py compiles strict accuracy (unparseable answers scored
+# incorrect) across Global MMLU and both Global PIQA prompt variants (English-framed and
+# translated-instructions) into one LaTeX longtable for the paper appendix.
 import json
 import math
 import os
@@ -21,8 +13,8 @@ import compile_global_piqa_accuracy as cga
 
 
 def _write_cell(dir_path, model, condition_label, language, corrects):
-    """Write one postprocessed-style jsonl file: one row per item, matching the
-    schema prep_lmer_data.py produces (only the fields load_cells() reads)."""
+    """Write one postprocessed-style jsonl file: one row per item, matching the schema
+    prep_lmer_data.py produces (only the fields load_cells() reads)."""
     os.makedirs(dir_path, exist_ok=True)
     path = os.path.join(dir_path, f"{model.replace('/', '-')}-{language}-{condition_label}.jsonl")
     with open(path, "w") as f:
@@ -48,18 +40,17 @@ def _piqa_tree(tmp_path, n=100):
     return str(d)
 
 
-# 1. load_cells() reads both dirs and tags every row with its dataset key.
 def test_load_cells_tags_every_row_with_its_dataset_key(tmp_path):
     dirs = {
         "global-mmlu": _mmlu_tree(tmp_path, n=4),
-        "global-piqa": _piqa_tree(tmp_path, n=2),
+        "global-piqa-translated-instructions": _piqa_tree(tmp_path, n=2),
     }
 
     df = caa.load_cells(dirs)
 
-    assert set(df["dataset"]) == {"global-mmlu", "global-piqa"}
+    assert set(df["dataset"]) == {"global-mmlu", "global-piqa-translated-instructions"}
     assert len(df[df["dataset"] == "global-mmlu"]) == 4
-    assert len(df[df["dataset"] == "global-piqa"]) == 2
+    assert len(df[df["dataset"] == "global-piqa-translated-instructions"]) == 2
 
 
 def test_load_cells_skips_a_dataset_directory_that_does_not_exist_yet(tmp_path):
@@ -73,9 +64,8 @@ def test_load_cells_skips_a_dataset_directory_that_does_not_exist_yet(tmp_path):
     assert set(df["dataset"]) == {"global-mmlu"}
 
 
-# 2. summarize() gives n, n_correct, acc_strict, and Wilson CI per cell.
 def test_summarize_computes_strict_accuracy_and_wilson_ci(tmp_path):
-    dirs = {"global-mmlu": _mmlu_tree(tmp_path, n=4)}  # 2 correct, 2 incorrect
+    dirs = {"global-mmlu": _mmlu_tree(tmp_path, n=4)}
     df = caa.load_cells(dirs)
 
     summary = caa.summarize(df)
@@ -90,20 +80,19 @@ def test_summarize_computes_strict_accuracy_and_wilson_ci(tmp_path):
 
 
 def test_summarize_condition_label_and_dataset_are_carried_through(tmp_path):
-    dirs = {"global-piqa": _piqa_tree(tmp_path, n=2)}
+    dirs = {"global-piqa-translated-instructions": _piqa_tree(tmp_path, n=2)}
     df = caa.load_cells(dirs)
 
     summary = caa.summarize(df)
 
     row = summary.iloc[0]
-    assert row["dataset"] == "global-piqa"
+    assert row["dataset"] == "global-piqa-translated-instructions"
     assert row["condition"] == "baseline"
     assert row["condition_label"] == "Base reasoning model"
     assert row["model"] == "Qwen3-8B"
     assert row["language"] == "hi"
 
 
-# 3. Full HF model paths collapse to short labels; rows come back ordered.
 def test_full_hf_model_paths_collapse_to_short_labels(tmp_path):
     d = tmp_path / "postprocessed-results-test"
     _write_cell(str(d), "deepseek-ai/DeepSeek-R1-Distill-Llama-8B", "Base reasoning model", "sw", [True, False])
@@ -115,7 +104,6 @@ def test_full_hf_model_paths_collapse_to_short_labels(tmp_path):
 
 def test_summary_rows_are_ordered_by_dataset_model_condition_language(tmp_path):
     d = tmp_path / "postprocessed-results-test"
-    # Written out of order on purpose.
     _write_cell(str(d), "Qwen/Qwen3-8B", "Fine-tune for reasoning in English", "yo", [True])
     _write_cell(str(d), "Qwen/Qwen3-8B", "Base reasoning model", "am", [True])
     _write_cell(str(d), "deepseek-ai/DeepSeek-R1-Distill-Llama-8B", "Base reasoning model", "hi", [True])
@@ -131,7 +119,6 @@ def test_summary_rows_are_ordered_by_dataset_model_condition_language(tmp_path):
     ]
 
 
-# 4. write_latex_table() emits one longtable with block headers, "--" for absent cells.
 def test_write_latex_table_has_one_longtable_and_dashes_for_missing_cells(tmp_path):
     dirs = {"global-mmlu": _mmlu_tree(tmp_path, n=2)}
     summary = caa.summarize(caa.load_cells(dirs))
@@ -142,15 +129,13 @@ def test_write_latex_table_has_one_longtable_and_dashes_for_missing_cells(tmp_pa
 
     assert text.count("\\begin{longtable}") == 1
     assert text.count("\\end{longtable}") == 1
-    # Only "hi" was written for global-mmlu; every other condition's row for "hi" model
-    # should still appear (with "--") since CONDITION_ORDER always emits all 7 rows.
     assert "--" in text
 
 
 def test_write_latex_table_blocks_are_ordered_benchmark_then_model(tmp_path):
     dirs = {
         "global-mmlu": _mmlu_tree(tmp_path, n=2),
-        "global-piqa": _piqa_tree(tmp_path, n=2),
+        "global-piqa-translated-instructions": _piqa_tree(tmp_path, n=2),
     }
     summary = caa.summarize(caa.load_cells(dirs))
     out_path = tmp_path / "out.tex"
@@ -158,8 +143,8 @@ def test_write_latex_table_blocks_are_ordered_benchmark_then_model(tmp_path):
     caa.write_latex_table(summary, str(out_path))
     text = out_path.read_text()
 
-    mmlu_pos = text.index("Global MMLU")
-    piqa_pos = text.index("Global PIQA (English-framed prompts)")
+    mmlu_pos = text.index("\\textit{Global MMLU}")
+    piqa_pos = text.index("\\textit{Global PIQA}")
     assert mmlu_pos < piqa_pos
 
 
@@ -171,12 +156,9 @@ def test_write_latex_table_omits_a_dataset_with_no_rows_entirely(tmp_path):
     caa.write_latex_table(summary, str(out_path))
     text = out_path.read_text()
 
-    # The caption's general scope description may still mention "Global PIQA"; what
-    # must be absent is an actual block header (\multicolumn{...}{l}{...}) for it.
     assert "\\textit{Global PIQA" not in text
 
 
-# 5. Block header states the uniform n; non-uniform n within a dataset raises.
 def test_block_header_states_the_uniform_n(tmp_path):
     dirs = {"global-mmlu": _mmlu_tree(tmp_path, n=500)}
     summary = caa.summarize(caa.load_cells(dirs))
@@ -186,19 +168,47 @@ def test_block_header_states_the_uniform_n(tmp_path):
     text = out_path.read_text()
 
     assert "$n=500$" in text
+    assert "\\dagger" not in text
 
 
-def test_non_uniform_n_within_a_dataset_raises(tmp_path):
+def _variable_n_summary(tmp_path):
     d = tmp_path / "postprocessed-results-test"
     _write_cell(str(d), "Qwen/Qwen3-8B", "Base reasoning model", "hi", [True] * 500)
     _write_cell(str(d), "Qwen/Qwen3-8B", "Base reasoning model", "sw", [True] * 400)
-    summary = caa.summarize(caa.load_cells({"global-mmlu": str(d)}))
-
-    with pytest.raises(ValueError):
-        caa.write_latex_table(summary, str(tmp_path / "out.tex"))
+    _write_cell(str(d), "Qwen/Qwen3-8B", "Base reasoning model", "yo", [True] * 36)
+    return caa.summarize(caa.load_cells({"global-mmlu": str(d)}))
 
 
-# 6. Cell formatting: two decimals, leading zero stripped inside the CI only.
+def test_non_uniform_n_header_states_the_range_per_model(tmp_path):
+    out_path = tmp_path / "out.tex"
+
+    caa.write_latex_table(_variable_n_summary(tmp_path), str(out_path))
+    text = out_path.read_text()
+
+    assert "$n=36$--$500$ per cell" in text
+
+
+def test_cells_below_small_n_get_a_dagger_and_others_do_not(tmp_path):
+    out_path = tmp_path / "out.tex"
+
+    caa.write_latex_table(_variable_n_summary(tmp_path), str(out_path))
+    row = next(l for l in out_path.read_text().splitlines() if l.startswith("Base &"))
+    cells = [c.strip().rstrip("\\").strip() for c in row.split("&")[1:]]
+
+    assert caa.SMALL_N == 50
+    assert [("\\dagger" in c) for c in cells] == [False, False, True]
+    assert cells[2].startswith("$1.00^{\\dagger}_{[")
+
+
+def test_dagger_is_explained_in_the_caption_only_when_used(tmp_path):
+    out_path = tmp_path / "out.tex"
+
+    caa.write_latex_table(_variable_n_summary(tmp_path), str(out_path))
+    caption = next(l for l in out_path.read_text().splitlines() if l.startswith("\\caption"))
+
+    assert "$^{\\dagger}$ $n<50$" in caption
+
+
 def test_format_cell_strips_leading_zero_only_inside_the_ci():
     cell = caa.format_cell(0.74, 0.70, 0.78)
 
@@ -212,7 +222,6 @@ def test_format_cell_keeps_the_dollar_sign_and_braces_structure():
     assert cell.endswith("]}$")
 
 
-# 7. main() writes both files under --results-dir and creates nothing outside it.
 def test_main_writes_only_under_results_dir(tmp_path, monkeypatch):
     mmlu = _mmlu_tree(tmp_path, n=2)
     piqa = _piqa_tree(tmp_path, n=2)
@@ -221,8 +230,7 @@ def test_main_writes_only_under_results_dir(tmp_path, monkeypatch):
     monkeypatch.setattr("sys.argv", [
         "compile_accuracy_appendix",
         "--mmlu-postprocessed", mmlu,
-        "--piqa-postprocessed", piqa,
-        "--piqa-translated-postprocessed", str(tmp_path / "does-not-exist"),
+        "--piqa-translated-postprocessed", piqa,
         "--results-dir", str(results_dir),
     ])
 
@@ -236,7 +244,6 @@ def test_main_exits_when_no_dataset_directory_exists(tmp_path, monkeypatch):
     monkeypatch.setattr("sys.argv", [
         "compile_accuracy_appendix",
         "--mmlu-postprocessed", str(tmp_path / "a"),
-        "--piqa-postprocessed", str(tmp_path / "b"),
         "--piqa-translated-postprocessed", str(tmp_path / "c"),
         "--results-dir", str(tmp_path / "results"),
     ])
@@ -245,13 +252,10 @@ def test_main_exits_when_no_dataset_directory_exists(tmp_path, monkeypatch):
         caa.main()
 
 
-# 8. Parser defaults point at the two known postprocessed dirs and results/accuracy-appendix.
 def test_parser_defaults_point_at_the_repo_paths():
     args = caa.build_parser().parse_args([])
 
-    assert args.mmlu_postprocessed == os.path.join(caa.REPO_ROOT, "postprocessed-results-test")
-    assert args.piqa_postprocessed == os.path.join(
-        caa.REPO_ROOT, "postprocessed-results-global-piqa-nonparallel")
+    assert args.mmlu_postprocessed == os.path.join(caa.REPO_ROOT, "postprocessed-results-test-recoded-v2")
     assert args.piqa_translated_postprocessed == os.path.join(
-        caa.REPO_ROOT, "postprocessed-results-global-piqa-nonparallel-translated-instructions")
+        caa.REPO_ROOT, "postprocessed-results-global-piqa-nonparallel-translated-instructions-recoded-v2")
     assert args.results_dir == os.path.join(caa.REPO_ROOT, "results", "accuracy-appendix")

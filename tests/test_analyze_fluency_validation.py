@@ -1,12 +1,7 @@
-# test_analyze_fluency_validation.py
-#
 # scripts/analyze_fluency_validation.py joins the fluency judge's raw outputs
-# (fluency-outputs.jsonl from `scripts/lid.py --task fluency`) to the reference
-# scores kept by scripts/prep_fluency_validation.py and reports rank correlations
-# (Spearman rho, Kendall tau-b) per language and pooled.
-#
-# Judge outputs are parsed with the paper's own prep_lmer_data.parse_score, but an
-# unparseable output is counted and excluded here instead of raising.
+# (fluency-outputs.jsonl from `scripts/lid.py --task fluency`) to the reference scores kept by
+# scripts/prep_fluency_validation.py and reports rank correlations (Spearman rho, Kendall tau-b)
+# per language and pooled.
 import json
 import math
 
@@ -35,7 +30,6 @@ def _outputs(specs):
             for i, out in specs]
 
 
-# 1. Parsing judge outputs.
 @pytest.mark.parametrize("raw, expected", [("3", 3), ("<2>", 2), ("<score>1</score>", 1), (" 2 \n", 2)])
 def test_safe_parse_score_accepts_the_paper_formats(raw, expected):
     assert afv.safe_parse_score(raw) == expected
@@ -46,7 +40,6 @@ def test_safe_parse_score_returns_none_instead_of_raising(raw):
     assert afv.safe_parse_score(raw) is None
 
 
-# 2. Joining judge outputs to reference scores.
 def test_merge_joins_on_sample_id_and_parses_scores():
     inputs = _inputs([("a", "es", 9.0), ("b", "es", 7.0)])
     outputs = _outputs([("b", "1"), ("a", "<3>")])
@@ -77,7 +70,6 @@ def test_merge_rejects_duplicate_judge_rows():
         afv.merge(inputs, outputs)
 
 
-# 3. Correlations.
 def test_correlate_known_answers():
     perfect = afv.correlate([1, 2, 3, 1, 2, 3], [7, 8, 9, 7, 8, 9], n_boot=0)
     inverse = afv.correlate([1, 2, 3], [9, 8, 7], n_boot=0)
@@ -98,11 +90,10 @@ def test_correlate_matches_scipy_with_ties():
     result = afv.correlate(judge, reference, n_boot=0)
 
     assert result["spearman"] == pytest.approx(stats.spearmanr(judge, reference).statistic)
-    assert result["kendall"] == pytest.approx(stats.kendalltau(judge, reference).statistic)  # tau-b
+    assert result["kendall"] == pytest.approx(stats.kendalltau(judge, reference).statistic)
 
 
 def test_correlate_is_nan_when_the_judge_gives_a_single_score():
-    # A constant judge has no rank information; report NaN, not 0 or an error.
     result = afv.correlate([3, 3, 3, 3], [7, 8, 9, 10], n_boot=50)
 
     assert math.isnan(result["spearman"]) and math.isnan(result["kendall"])
@@ -122,7 +113,6 @@ def test_correlate_bootstrap_interval_brackets_the_estimate_and_is_seeded():
     assert a["spearman_lo"] > 0
 
 
-# 3b. P-values (two-sided, scipy's asymptotic defaults).
 def test_correlate_reports_scipy_p_values():
     from scipy import stats
 
@@ -148,7 +138,6 @@ def test_correlate_p_values_do_not_change_the_bootstrap_interval():
 
     result = afv.correlate(judge, reference, n_boot=200, seed=0)
 
-    # Pinned from the implementation before p-values were added.
     assert result["spearman_lo"] == pytest.approx(0.7395113804934845)
     assert result["spearman_hi"] == pytest.approx(0.898882958329548)
     assert result["spearman_p"] < 0.001
@@ -167,7 +156,6 @@ def test_fmt_p(value, expected):
     assert afv._fmt_p(value) == expected
 
 
-# 4. Summary table.
 def _merged():
     inputs = _inputs(
         [(f"es{i}", "es", ref) for i, ref in enumerate([7, 8, 9, 10])]
@@ -175,7 +163,7 @@ def _merged():
     )
     outputs = _outputs(
         [("es0", "1"), ("es1", "2"), ("es2", "3"), ("es3", "3")]
-        + [("hi0", "3"), ("hi1", "2"), ("hi2", "1"), ("hi3", "garbage")]   # hi4 never judged
+        + [("hi0", "3"), ("hi1", "2"), ("hi2", "1"), ("hi3", "garbage")]
     )
     return afv.merge(inputs, outputs)
 
@@ -204,13 +192,12 @@ def test_summarize_counts_unparseable_and_unjudged_rows():
 def test_crosstab_counts_judge_by_reference_score():
     table = afv.crosstab(_merged())
 
-    assert table.loc[3, 9.0] == 1      # es2
-    assert table.loc[1, 7.0] == 1      # es0
-    assert table.loc[1, 9.0] == 1      # hi2
+    assert table.loc[3, 9.0] == 1
+    assert table.loc[1, 7.0] == 1
+    assert table.loc[1, 9.0] == 1
     assert table.to_numpy().sum() == 7
 
 
-# 5. End to end.
 def _run_files(tmp_path):
     inputs = _write_jsonl(tmp_path / "judge-input.jsonl", _inputs(
         [(f"es{i}", "es", ref) for i, ref in enumerate([7, 8, 9, 10])]))

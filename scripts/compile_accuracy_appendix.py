@@ -1,12 +1,7 @@
-# compile_accuracy_appendix.py
-#
-# Compile strict accuracy (unparseable answers scored incorrect) across Global MMLU
-# and both Global PIQA prompt variants -- English-framed instructions around
-# target-language content, and translated (monolingual, non-English) instructions --
-# into one LaTeX longtable for the paper appendix.
-#
-# Reuses scripts/compile_global_piqa_accuracy.py's condition/model/language constants
-# and Wilson CI helper (imported as `cga` below) so the two tables can never drift.
+# Compile strict accuracy (unparseable answers scored incorrect) across Global MMLU and both
+# Global PIQA prompt variants -- English-framed instructions around target-language content, and
+# translated (monolingual, non-English) instructions -- into one LaTeX longtable for the paper
+# appendix.
 #
 # Usage:
 #   python scripts/compile_accuracy_appendix.py
@@ -14,10 +9,6 @@
 # Outputs (repo-relative):
 #   results/accuracy-appendix/accuracy_by_cell.csv   (per-cell accuracy summary)
 #   results/accuracy-appendix/accuracy_appendix.tex  (one longtable for the appendix)
-#
-# Note on the ICLR template: iclr2027/iclr2027_conference.sty only loads eso-pic,
-# fancyhdr, and natbib. Pasting the generated .tex into an ICLR draft additionally
-# needs \usepackage{booktabs} and \usepackage{longtable} in the preamble.
 
 import argparse
 import glob
@@ -32,27 +23,19 @@ import compile_global_piqa_accuracy as cga
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-DEFAULT_MMLU_POSTPROCESSED = os.path.join(REPO_ROOT, "postprocessed-results-test")
-DEFAULT_PIQA_POSTPROCESSED = os.path.join(REPO_ROOT, "postprocessed-results-global-piqa-nonparallel")
+DEFAULT_MMLU_POSTPROCESSED = os.path.join(REPO_ROOT, "postprocessed-results-test-recoded-v2")
 DEFAULT_PIQA_TRANSLATED_POSTPROCESSED = os.path.join(
-    REPO_ROOT, "postprocessed-results-global-piqa-nonparallel-translated-instructions"
+    REPO_ROOT, "postprocessed-results-global-piqa-nonparallel-translated-instructions-recoded-v2"
 )
 DEFAULT_RESULTS_DIR = os.path.join(REPO_ROOT, "results", "accuracy-appendix")
 
-# Fixed display order for the table's blocks.
-DATASET_ORDER = ["global-mmlu", "global-piqa", "global-piqa-translated-instructions"]
+DATASET_ORDER = ["global-mmlu", "global-piqa-translated-instructions"]
 
 DATASET_LABELS = {
     "global-mmlu": "Global MMLU",
-    "global-piqa": "Global PIQA (English-framed prompts)",
-    "global-piqa-translated-instructions": "Global PIQA (translated instructions)",
+    "global-piqa-translated-instructions": "Global PIQA",
 }
 
-# Short row labels -- cga.CONDITION_LABELS' paper-prose labels ("Fine-tune to perform
-# strategically code-switched reasoning") are too long next to 7 numeric columns; the
-# full label is spelled out in the caption legend instead. Even these abbreviations
-# need \footnotesize and tight \tabcolsep to fit ICLR's 5.5in text block -- see
-# write_latex_table().
 SHORT_CONDITION_LABELS = {
     "baseline": "Base",
     "langbridge": "English reasoning",
@@ -69,11 +52,8 @@ def find_postprocessed_files(postprocessed_dir):
 
 
 def load_cells(dataset_dirs):
-    """Read every postprocessed jsonl file under each dataset dir and return a tidy
-    DataFrame of one row per item: dataset, condition, condition_label, language,
-    model, correct. A dataset whose directory does not exist yet is skipped, not
-    treated as an error -- see the translated-instructions variant in the module
-    docstring."""
+    """Read every postprocessed jsonl file under each dataset dir and return a tidy DataFrame
+    of one row per item: dataset, condition, condition_label, language, model, correct."""
     rows = []
     for dataset, postprocessed_dir in dataset_dirs.items():
         if not os.path.isdir(postprocessed_dir):
@@ -121,10 +101,9 @@ def _order_key(row):
 
 
 def summarize(df):
-    """One row per (dataset, condition, language, model): n, n_correct, acc_strict,
-    and a Wilson 95% CI (acc_lo, acc_hi), ordered by dataset, then model, then
-    condition, then language (DATASET_ORDER / MODEL_DIR_TO_LABEL / CONDITION_ORDER /
-    LANGUAGE_ORDER)."""
+    """One row per (dataset, condition, language, model): n, n_correct, acc_strict, and a
+    Wilson 95% CI (acc_lo, acc_hi), ordered by dataset, then model, then condition, then
+    language (DATASET_ORDER / MODEL_DIR_TO_LABEL / CONDITION_ORDER / LANGUAGE_ORDER)."""
     columns = [
         "dataset", "condition", "condition_label", "language", "model",
         "n", "n_correct", "acc_strict", "acc_lo", "acc_hi",
@@ -171,11 +150,21 @@ def _strip_leading_zero(x):
     return s
 
 
-def format_cell(acc, lo, hi):
-    """'$0.74_{[.70,.78]}$' -- point estimate keeps its leading zero, the Wilson CI
-    bounds don't (they're always in [0, 1], so the "0." is redundant clutter across
-    7 columns)."""
-    return f"${acc:.2f}_{{[{_strip_leading_zero(lo)},{_strip_leading_zero(hi)}]}}$"
+SMALL_N = 50
+
+
+def format_cell(acc, lo, hi, dagger=False):
+    """'$0.74_{[.70,.78]}$' -- point estimate keeps its leading zero, the Wilson CI bounds
+    don't (they're always in [0, 1], so the "0." is redundant clutter across 7 columns).
+    dagger=True marks a small cell: '$0.67^{\\dagger}_{[.52,.79]}$'."""
+    mark = "^{\\dagger}" if dagger else ""
+    return f"${acc:.2f}{mark}_{{[{_strip_leading_zero(lo)},{_strip_leading_zero(hi)}]}}$"
+
+
+def _n_header(ns):
+    """'$n=500$ per cell' when every cell has the same n, else '$n=36$--$500$ per cell'."""
+    lo, hi = int(min(ns)), int(max(ns))
+    return f"$n={lo}$ per cell" if lo == hi else f"$n={lo}$--${hi}$ per cell"
 
 
 def write_latex_table(summary, out_path):
@@ -191,9 +180,6 @@ def write_latex_table(summary, out_path):
         "\\usepackage{booktabs} and \\usepackage{longtable} to the preamble before "
         "pasting this in."
     )
-    # The legend goes in ordinary prose *before* the table, not in \caption: longtable's
-    # caption row does not wrap to \linewidth the way a normal table's does (measured
-    # ~127pt overfull with the full legend inline), so a long caption there overflows.
     lines.append(
         "Language codes: hi = Hindi, id = Indonesian, ms = Malay, am = Amharic, "
         "ig = Igbo, sw = Swahili, yo = Yoruba. Conditions, in full: Base = base "
@@ -203,25 +189,19 @@ def write_latex_table(summary, out_path):
         "Synthetic CSW = fine-tune to perform strategically/synthetically "
         "code-switched reasoning; Translated prompts = fine-tune to translate "
         "reasoning prompts into English. Yoruba has no native-reasoning or "
-        "synthetic-CSW fine-tune (not enough data to synthesize), marked ``--''. "
-        "The translated-instructions Global PIQA variant translates the instruction "
-        "scaffolding into the target language and covers only the 7 non-English languages by design."
+        "synthetic-CSW fine-tune (not enough data to synthesize), marked ``--''."
     )
     lines.append("")
-    # Grouped so \footnotesize/\tabcolsep stay local to the table -- ICLR's 5.5in text
-    # block is too narrow for 7 language columns plus a Wilson-CI subscript at the
-    # default 10pt/6pt tabcolsep (measured overfull; 1.5pt is the tightest that still
-    # compiles clean under pdflatex against iclr2027_conference.sty, see verification
-    # notes in the plan).
     lines.append("{\\footnotesize")
     lines.append("\\setlength{\\tabcolsep}{1.5pt}")
     lines.append(f"\\begin{{longtable}}{{l{'c' * len(langs)}}}")
+    has_small = (not summary.empty) and bool((summary["n"] < SMALL_N).any())
+    dagger_note = f" $^{{\\dagger}}$ $n<{SMALL_N}$." if has_small else ""
     lines.append(
-        "\\caption{Strict accuracy (unparseable answers scored incorrect) by "
-        "condition, language, and model, for Global MMLU and both Global PIQA "
-        "prompt variants. Each cell reports the point estimate with a Wilson "
+        "\\caption{Accuracy on valid responses by condition, language, and model, for "
+        "Global MMLU and Global PIQA. Each cell reports the point estimate with a Wilson "
         "95\\% confidence interval as a subscript; see the paragraph above for "
-        "the language/condition legend.}"
+        f"the language/condition legend.{dagger_note}}}"
     )
     lines.append("\\label{tab:accuracy-appendix} \\\\")
     lines.append("\\toprule")
@@ -238,20 +218,11 @@ def write_latex_table(summary, out_path):
         if dsub.empty:
             continue
 
-        ns = dsub["n"].unique()
-        if len(ns) != 1:
-            raise ValueError(
-                f"Non-uniform n within dataset {dataset!r}: {sorted(int(x) for x in ns)} "
-                "-- write_latex_table's block header assumes one n per dataset; state "
-                "per-cell n instead if this ever stops holding."
-            )
-        n = int(ns[0])
-
         models = [m for m in cga.MODEL_DIR_TO_LABEL.values() if m in dsub["model"].unique()]
         for model in models:
             lines.append(
                 f"\\multicolumn{{{n_cols}}}{{l}}{{\\textit{{{DATASET_LABELS[dataset]}}} "
-                f"--- {model} ($n={n}$ per cell)}} \\\\"
+                f"--- {model} ({_n_header(dsub.loc[dsub['model'] == model, 'n'])})}} \\\\"
             )
             for condition in cga.CONDITION_ORDER:
                 label = SHORT_CONDITION_LABELS[condition]
@@ -266,7 +237,9 @@ def write_latex_table(summary, out_path):
                         cells.append("--")
                     else:
                         r = row.iloc[0]
-                        cells.append(format_cell(r["acc_strict"], r["acc_lo"], r["acc_hi"]))
+                        cells.append(format_cell(
+                            r["acc_strict"], r["acc_lo"], r["acc_hi"], dagger=r["n"] < SMALL_N
+                        ))
                 lines.append(f"{label} & " + " & ".join(cells) + " \\\\")
 
     lines.append("\\bottomrule")
@@ -282,21 +255,12 @@ def build_parser():
     parser.add_argument(
         "--mmlu-postprocessed",
         default=DEFAULT_MMLU_POSTPROCESSED,
-        help="Directory of postprocessed Global MMLU jsonl files (default: postprocessed-results-test/).",
-    )
-    parser.add_argument(
-        "--piqa-postprocessed",
-        default=DEFAULT_PIQA_POSTPROCESSED,
-        help="Directory of postprocessed Global PIQA (English-framed) jsonl files "
-        "(default: postprocessed-results-global-piqa-nonparallel/).",
+        help="Directory of postprocessed Global MMLU jsonl files (default: postprocessed-results-test-recoded-v2/).",
     )
     parser.add_argument(
         "--piqa-translated-postprocessed",
         default=DEFAULT_PIQA_TRANSLATED_POSTPROCESSED,
-        help="Directory of postprocessed Global PIQA (translated-instructions) jsonl files "
-        "(default: postprocessed-results-global-piqa-nonparallel-translated-instructions/). "
-        "Not present until that variant's Slurm pipeline has been run -- see the module "
-        "docstring; its block is simply omitted from the table until then.",
+        help="Directory of postprocessed Global PIQA jsonl files.",
     )
     parser.add_argument(
         "--results-dir",
@@ -311,7 +275,6 @@ def main():
 
     dataset_dirs = {
         "global-mmlu": args.mmlu_postprocessed,
-        "global-piqa": args.piqa_postprocessed,
         "global-piqa-translated-instructions": args.piqa_translated_postprocessed,
     }
 

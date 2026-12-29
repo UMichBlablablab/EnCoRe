@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=phi-acc-sw        # Job name                                                                               
+#SBATCH --job-name=phi-acc-sw
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -15,10 +15,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
-
-# python scripts/concat_input_jsonl.py \
-#     shell/output-analysis/instance-lid/sw/phi/phi-sw.txt \
-#     --output shell/output-analysis/instance-lid/sw/phi/phi-sw.jsonl
 
 python scripts/lid.py \
     shell/output-analysis/instance-lid/sw/phi/phi-sw.jsonl \
@@ -46,11 +42,6 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-base-sw-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-base-sw-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/baseline_eval/sw/microsoft/Phi-4-reasoning/base-sw-Phi-4-reasoning-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/baseline_eval/sw/microsoft/Phi-4-reasoning/csw-outputs-post-base-sw-phi-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/sw/microsoft/Phi-4-reasoning/base-sw-Phi-4-reasoning-test-v13.jsonl \
@@ -63,11 +54,6 @@ cat shell/output-analysis/instance-lid/sw/phi/lid-outputs-postprocessed.jsonl | 
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-langbridge-sw-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-langbridge-sw-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/microsoft/Phi-4-reasoning/langbridge-sw-Phi4-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/microsoft/Phi-4-reasoning/csw-outputs-post-langbridge-sw-phi-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl \
@@ -95,11 +81,6 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-native-sw-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-native-sw-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/microsoft/Phi-4-reasoning/native-bridge-sw-Phi-4-reasoning-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/microsoft/Phi-4-reasoning/csw-outputs-post-native-sw-phi-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/microsoft/Phi-4-reasoning/native-bridge-sw-Phi-4-reasoning-test-v13.jsonl \
@@ -112,11 +93,6 @@ cat shell/output-analysis/instance-lid/sw/phi/lid-outputs-postprocessed.jsonl | 
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-pp-sw-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-pp-sw-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/sw/microsoft/Phi-4-reasoning/pp-sw-Phi-4-reasoning-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/sw/microsoft/Phi-4-reasoning/csw-outputs-post-pp-sw-phi-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl \
@@ -131,11 +107,6 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-strategic-sw-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-strategic-sw-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/microsoft/Phi-4-reasoning/strategic-csw-sw-microsoft-Phi-4-reasoning-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/microsoft/Phi-4-reasoning/csw-outputs-post-strategic-sw-phi-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/microsoft/Phi-4-reasoning/strategic-csw-sw-microsoft-Phi-4-reasoning-test-v13.jsonl \
@@ -148,11 +119,6 @@ cat shell/output-analysis/instance-lid/sw/phi/lid-outputs-postprocessed.jsonl | 
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-synthetic-sw-phi-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/sw/phi/lid-outputs-post-synthetic-sw-phi-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/sw/microsoft/Phi-4-reasoning/synthetic-csw-sw-Phi-4-reasoning-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/sw/microsoft/Phi-4-reasoning/csw-outputs-post-synthetic-sw-phi-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/sw/microsoft/Phi-4-reasoning/csw-ids.jsonl \

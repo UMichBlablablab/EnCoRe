@@ -1,10 +1,8 @@
-# test_link_no_teacher_conditions.py
-#
 # Tests for shell/output-analysis/gemma-teacher/link-no-teacher-conditions.sh, which builds
 # postprocessed-results-gemma-plus-noteacher/{global-mmlu,global-piqa}/: symlinks to the four
 # recoded Gemma-demonstration files plus the three recoded v13 Qwen3-8B Swahili conditions that
 # use no teacher demonstrations (base, mt, pp), so notebooks/pooled-lmer.R can fit them together
-# through its single --mmlu-dir/--piqa-dir. Run against a fake ROOT in tmp_path.
+# through its single --mmlu-dir/--piqa-dir.
 import os
 import subprocess
 
@@ -36,7 +34,6 @@ def _fake_root(tmp_path):
     for cond in NO_TEACHER + ["langbridge", "native-bridge"]:
         _touch(str(root / V13_MMLU / f"{cond}-sw-Qwen3-8B-test-v13-post.jsonl"))
         _touch(str(root / V13_PIQA / f"{cond}-sw-Qwen3-8B-test-v13-global-piqa-nonparallel-post.jsonl"))
-    # Decoys: other language, other model -- must not be linked.
     _touch(str(root / V13_MMLU / "base-hi-Qwen3-8B-test-v13-post.jsonl"))
     _touch(str(root / V13_MMLU / "base-sw-microsoft-Phi-4-reasoning-test-v13-post.jsonl"))
     return root
@@ -103,4 +100,28 @@ def test_missing_source_fails_before_linking_anything(tmp_path):
     r = _run(root)
     assert r.returncode != 0
     assert "pp-sw-Qwen3-8B" in r.stderr
+    assert not (root / OUT).exists()
+
+
+def test_source_and_output_dirs_can_be_overridden(tmp_path):
+    root = _fake_root(tmp_path)
+    alt = tmp_path / "valid"
+    dirs = {"GEMMA_MMLU": alt / "gm", "GEMMA_PIQA": alt / "gp", "V13_MMLU": alt / "vm",
+            "V13_PIQA": alt / "vp"}
+    for stem in GEMMA_STEMS:
+        _touch(str(dirs["GEMMA_MMLU"] / f"{stem}-sw-Qwen3-8B-gemma-test-v14-post.jsonl"))
+        _touch(str(dirs["GEMMA_PIQA"] /
+                   f"{stem}-sw-Qwen3-8B-gemma-test-v14-global-piqa-nonparallel-translated-instructions-post.jsonl"))
+    for cond in NO_TEACHER:
+        _touch(str(dirs["V13_MMLU"] / f"{cond}-sw-Qwen3-8B-test-v13-post.jsonl"))
+        _touch(str(dirs["V13_PIQA"] / f"{cond}-sw-Qwen3-8B-test-v13-global-piqa-nonparallel-post.jsonl"))
+    out = alt / "plus-noteacher"
+    env = dict(os.environ, ROOT=str(root), OUT=str(out), **{k: str(v) for k, v in dirs.items()})
+    r = subprocess.run(["bash", SCRIPT], env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    link = out / "global-piqa" / "base-sw-Qwen3-8B-test-v13-global-piqa-nonparallel-post.jsonl"
+    assert os.readlink(link) == str(dirs["V13_PIQA"] / link.name)
+    link = out / "global-mmlu" / "langbridge-sw-Qwen3-8B-gemma-test-v14-post.jsonl"
+    assert os.readlink(link) == str(dirs["GEMMA_MMLU"] / link.name)
+    assert len(os.listdir(out / "global-mmlu")) == 7 and len(os.listdir(out / "global-piqa")) == 7
     assert not (root / OUT).exists()

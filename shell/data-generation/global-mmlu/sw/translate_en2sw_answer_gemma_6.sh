@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=eng-answer-to-swh      # Job name
+#SBATCH --job-name=eng-answer-to-swh
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00               # Max wall time (10 minutes)  <-- UPDATE THIS
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A6000:1
 export HF_HOME=${HF_HOME}/
@@ -17,4 +17,3 @@ python scripts/translate_reasoning_answers.py \
     --output_jsonl ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/en/google/gemma-4-26B-A4B-it/gmmlu-en-verified-split-partial_part6_translated.jsonl \
     --translator facebook/seamless-m4t-v2-large \
     --translate_target answer_txt2translate
-

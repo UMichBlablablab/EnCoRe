@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=phi4        # Job name                                                                               
+#SBATCH --job-name=phi4
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=48:00:00                   # Max wall time
+#SBATCH --time=48:00:00
 
 #SBATCH --gres=gpu:A6000:2
 
@@ -11,16 +11,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 start_time=$(date +%s)
-
-# python scripts/evaluate_reasoning.py \
-#      --model_path microsoft/Phi-4-reasoning \
-#      --data_path data/reasoning-eval/am \
-#      --temperature 0.8 \
-#      --top_p 0.95 \
-#      --top_k 50 \
-#      --max_new_tokens 16000 \
-#      --output_dir ${CSR_WORK}/reasoning-behavior/baseline_eval/am/microsoft/Phi-4-reasoning/reasoning-eval \
-#      --vllm
 
 python scripts/evaluate_reasoning.py \
      --model_path microsoft/Phi-4-reasoning \

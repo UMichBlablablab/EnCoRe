@@ -1,16 +1,9 @@
-# Unit tests for notebooks/paper-forest-helpers.R -- the pure data-shaping helpers behind
-# notebooks/paper-forest-3panel.R (the three-panel pooled / Global MMLU / Global PIQA
-# forest figure for the paper). In-memory fixtures only, no CSVs, no plotting.
-#
 # Run all tests in this directory with: bash tests/run-tests.sh
 # The helper is sourced relative to tests/ (run-tests.sh cd's there) so a worktree's
-# tests exercise that worktree's copy.
 
 library(testthat)
 
 source(file.path("..", "notebooks", "paper-forest-helpers.R"))
-
-# --- fixtures ------------------------------------------------------------------
 
 SHOWN <- c(
   "accuracy_w", "switch_reasoning_answer", "m_index_w", "memory_w", "burstiness_w",
@@ -40,8 +33,6 @@ make_summary <- function() {
              n_obs = c(80532, 66706, 13826, 1), stringsAsFactors = FALSE)
 }
 
-# --- tests ---------------------------------------------------------------------
-
 test_that("hidden covariates and dataset are dropped, shown terms relabelled", {
   d <- paper_forest_data(make_coefs(), make_summary())
   expect_setequal(unique(d$term), SHOWN)
@@ -70,13 +61,11 @@ test_that("panels are Pooled, Global MMLU, Global PIQA with formatted n", {
 
 test_that("row order is shared and set by the pooled estimate (largest first)", {
   coefs <- make_coefs()
-  # Reverse the non-pooled scopes' ordering so a per-panel sort would disagree.
   np <- coefs$scope != "pooled"
   coefs$estimate[np] <- -coefs$estimate[np]
   d <- paper_forest_data(coefs, make_summary())
   pooled <- d[d$scope == "pooled", ]
   expected_top_first <- as.character(pooled$label[order(-pooled$estimate)])
-  # Factor levels run bottom -> top on a ggplot discrete y-axis.
   expect_equal(rev(levels(d$label)), expected_top_first)
 })
 

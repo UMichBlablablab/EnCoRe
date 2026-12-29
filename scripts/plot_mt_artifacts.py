@@ -1,5 +1,5 @@
-# plot_mt_artifacts.py
-# Usage: python scripts/plot_mt_artifacts.py <infile> <outfile> --field <field_name> --language <language_code>
+# Usage: python scripts/plot_mt_artifacts.py <infile> <outfile> --field <field_name> --language
+# <language_code>
 import argparse
 from collections import Counter
 from indicnlp.tokenize import indic_tokenize  
@@ -26,7 +26,6 @@ def max_char_ngram_run(text, n):
     return max_run
 
 def max_token_ngram_run(text, n=4):
-    # all languages in the experiments use whitespace for word separation
     tokens = text.split()
     L = len(tokens)
 
@@ -41,10 +40,10 @@ def max_token_ngram_run(text, n=4):
         if tokens[i:i+n] == tokens[i+n:i+2*n]:
             run += 1
             max_run = max(max_run, run)
-            i += n          # jump by one n-gram
+            i += n
         else:
             run = 1
-            i += 1          # slide window forward
+            i += 1
 
     return max_run
 

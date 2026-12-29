@@ -1,54 +1,12 @@
 #!/usr/bin/env Rscript
-#
-# Paper (ICLR) figure: three-panel heatmap -- Pooled | Global MMLU | Global PIQA -- of each
-# fine-tuning intervention's effect on each code-switching behavior (the `dv:<x>_vif-dropped`
-# lmer/glmer fits in pooled_csw_dv_coefs_<tag>.csv), relative to the baseline reasoning model.
-# Same coefficients as notebooks/pooled-lmer-heatmap.R --orient-by=...
-#
-# Color is oriented per (scope, behavior) by the adjusted_vif-dropped behavior -> accuracy
-# fit (pooled_glmer_coefs_<orient-tag>.csv): blue = the intervention moved the behavior in
-# the direction associated with higher accuracy on that dataset; scaled within each row.
-#
-# Run with the conda `r` env's Rscript:
+# Heatmap of each SFT task's effect on each code-switching behavior (Figures 3 and 5, right).
 #   Rscript notebooks/paper-heatmap-3panel.R [flags]
-#
-# Flags (all optional):
-#   --tag=final4heatmap    read results/pooled-lmer/pooled_csw_dv_coefs_<tag>.csv
-#   --orient-tag=final     read results/pooled-lmer/pooled_glmer_coefs_<orient-tag>.csv
-#   --out=<path>           default figures/pooled-lmer/heatmap-3panel-oriented[_vif-dropped]-en2xx_<orient-tag>
-#                          [_matrix][_hatched].pdf (paper_heatmap_out_name(); with the other defaults,
-#                          heatmap-3panel-oriented_vif-dropped-en2xx_final.pdf)
-#   --dv-analysis=vif-dropped   which DV fits: the `dv:<x>_vif-dropped` refits (default) or `full`
-#                          (the plain `dv:<x>` fits, e.g. from a --vif-mode=off run, which has no refits)
-#   --orient-analysis=adjusted_vif-dropped   which rows of the orienting CSV define the color
-#                          direction (e.g. `adjusted` for a --vif-mode=off accuracy fit)
-#   --scopes=a,b           panels to draw (default pooled,global-mmlu,global-piqa); e.g.
-#                          --scopes=global-mmlu for one panel; default --out gains a "_<scopes>" suffix
-#   --omit-rows=a,b        drop these DV rows (e.g. intra_reasoning_csw when the orienting fit has
-#                          no term for it)
-#   --width=5.5            inches (ICLR \textwidth)
-#   --height=4.6           inches (default 5.3 with --matrix-tag: 11 rows instead of 9)
-#   --force                overwrite an existing --out
-#   --matrix-tag=final4heatmap_matrix   also read pooled_csw_dv_coefs_<matrix-tag>.csv (from
-#                          pooled-lmer.R --dv-models=matrix_english,matrix_other) and add the
-#                          two matrix-language rows
-#   --hatch-ns             draw cells whose behavior has a non-significant (p >= .05) effect
-#                          on accuracy in that dataset as colored diagonal stripes
-#   --narrative            single-panel layout 
-#                          rows split into "predicts accuracy" / "no clear link" (faded) groups,
-#                          columns split into translation tasks / reasoning demonstrations, 
-#                          a ↑/↓ direction mark per row, white stars on dark cells,
-#                          Replaces --hatch-ns; default --height is 3.3
-#   --show-estimates       with --narrative: significant cells print the unscaled SFT effect
-#                          before the stars (e.g. "+0.12***"; paper_cell_label()). Rows are on
-#                          different scales, so compare within a row only.
-#   --focused              implies --narrative --show-estimates, slimmed down: only behaviors that
-#                          significantly predict accuracy, in a top block (higher values predict higher
-#                          accuracy) and a bottom block (lower) separated by a gap instead of ↑/↓ marks;
-#                          rows ordered within block by the open-domain MT effect (most beneficial on
-#                          top); estimates to 2 decimals with stars below (paper_cell_label_2dp()); 
-#                          no color-bar title or arrow key; default --height is 2.6
-
+#   --tag=TAG  --matrix-tag=TAG        read results/pooled-lmer/pooled_csw_dv_coefs_<tag>.csv
+#   --orient-tag=TAG                   read pooled_glmer_coefs_<tag>.csv (sets the color direction)
+#   --dv-analysis=vif-dropped|full     --orient-analysis=adjusted_vif-dropped
+#   --scopes=pooled,global-mmlu,global-piqa   --omit-rows=a,b
+#   --narrative | --focused | --hatch-ns      layouts; --show-estimates prints the effects
+#   --out=PDF  --width=5.5  --height=4.6  --force (overwrite)
 suppressPackageStartupMessages({
   library(ggplot2)
   library(stringr)
@@ -100,7 +58,6 @@ if (!is.null(matrix_tag)) {
     stop("Matrix-language DV coefficients not found: ", matrix_path,
          " -- run notebooks/pooled-lmer.R --dv-models=matrix_english,matrix_other --tag=", matrix_tag, " (see README)")
   }
-  # Shared columns only: an all-binomial run's CSV has no `df` (glmer reports none).
   matrix_coefs <- read.csv(matrix_path, stringsAsFactors = FALSE)
   shared <- intersect(names(dv_coefs), names(matrix_coefs))
   dv_coefs <- rbind(dv_coefs[, shared], matrix_coefs[, shared])
@@ -109,16 +66,12 @@ d <- paper_heatmap_data(dv_coefs, orient_coefs, include_matrix = !is.null(matrix
                         orient_analysis = orient_analysis,
                         dv_analysis_suffix = if (dv_analysis == "vif-dropped") "_vif-dropped" else "",
                         omit_dvs = omit_rows, scopes = scopes)
-# --hatch-ns: n.s. cells get no solid fill (na.value = white); hatch_segments() stripes
-# them instead, colored through the same scale via the shared colour aesthetic.
 d$tile_fill <- if (hatch_ns) ifelse(!is.na(d$benefit_ns) & d$benefit_ns, NA, d$fill_value) else d$fill_value
 hatch <- if (hatch_ns) hatch_segments(d, n_lines = 4) else hatch_segments(d[0, ])
 
 if (focused) {
   d <- paper_heatmap_focused(paper_heatmap_narrative(d))
   d$cell_text <- paper_cell_label_2dp(d$estimate, d$sig)
-  # Two unlabeled row blocks (the caption explains them); the y strips are blanked so the
-  # gap between blocks is just panel.spacing.y.
   p <- ggplot(d, aes(x = cond_focus, y = focus_label, fill = fill_value)) +
     geom_tile(color = "white", linewidth = 0.4) +
     geom_text(aes(label = cell_text, colour = text_colour), family = PAPER_FONT, size = 2.5, lineheight = 0.8) +
@@ -147,7 +100,6 @@ if (focused) {
 } else if (narrative) {
   d <- paper_heatmap_narrative(d)
   d$cell_text <- if (show_estimates) paper_cell_label(d$estimate, d$sig) else d$sig
-  # Rows whose behavior doesn't clearly predict accuracy keep their color but are faded
   p <- ggplot(d, aes(x = cond_short, y = short_label, fill = fill_value)) +
     geom_tile(aes(alpha = row_group), color = "white", linewidth = 0.4) +
     geom_text(aes(label = cell_text, colour = text_colour), family = PAPER_FONT,
@@ -207,7 +159,6 @@ p <- ggplot(d, aes(x = condition, y = label, fill = tile_fill)) +
   )
 }
 
-# --- Legend row
 cowplot::set_null_device(function(width, height, ...) {
   grDevices::cairo_pdf(tempfile(fileext = ".pdf"), width = width, height = height)
   grDevices::dev.control("enable")
@@ -221,9 +172,7 @@ txt <- function(label, x, y, hjust = 0, vjust = 0.5, size = 6.5) {
   cowplot::draw_label(label, x = nx(x), y = ny(y), hjust = hjust, vjust = vjust,
                       fontfamily = PAPER_FONT, size = size, lineheight = 0.9)
 }
-# Same Lab-space diverging ramp scale_fill_gradient2() uses (scales::div_gradient_pal()).
 ramp <- scales::div_gradient_pal(HEATMAP_LOW, HEATMAP_MID, HEATMAP_HIGH, "Lab")(seq(0, 1, length.out = 256))
-# --narrative's longer end labels need a wider bar, so its keys move right.
 bar_x0 <- if (narrative) 0.75 else 1.75; bar_x1 <- if (narrative) 3.15 else 3.35
 bar_y0 <- if (focused) 0.25 else 0.29; bar_h <- 0.09
 legend_row <- cowplot::ggdraw() +
@@ -235,11 +184,9 @@ legend_row <- cowplot::ggdraw() +
   txt(fill_labels[1], bar_x0, bar_y0 - 0.03, hjust = 0, vjust = 1) +
   txt(fill_labels[2], bar_x1, bar_y0 - 0.03, hjust = 1, vjust = 1)
 
-# --focused drops the color-bar title (the end labels say enough) and the arrow key.
 if (!focused) legend_row <- legend_row + txt(fill_title, (bar_x0 + bar_x1) / 2, bar_y0 + bar_h + 0.04, hjust = 0.5, vjust = 0, size = 7)
 key_x <- if (narrative) 3.5 else 3.75; swatch <- 0.13
 if (hatch_ns) {
-  # Stripes from hatch_segments() on one dummy n.s. cell ([0.5, 1.5]^2), mapped onto the swatch.
   cell <- data.frame(condition = factor("a"), label = factor("b"), benefit_ns = TRUE, fill_value = 0, panel = "k")
   seg <- hatch_segments(cell, n_lines = 3)
   sw_y0 <- 0.36

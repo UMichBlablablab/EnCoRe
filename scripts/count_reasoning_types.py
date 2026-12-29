@@ -1,5 +1,5 @@
-# count_reasoning_types.py
-# From the original by Ray Tam: https://github.com/appier-research/language-matters/blob/main/count_reasoning_types.py
+# From the original by Ray Tam:
+# https://github.com/appier-research/language-matters/blob/main/count_reasoning_types.py
 import json
 import asyncio
 from pathlib import Path
@@ -36,7 +36,7 @@ async def inference_and_save(
         results["problem_id"] = problem_id
         with open(save_path, "a") as f:
             f.write(json.dumps(results) + '\n')
-        if results["num_output_tokens"] == 0:  # no output tokens (means the LLM failed to generate any output)
+        if results["num_output_tokens"] == 0:
             return 1
         return 0
     except Exception as e:

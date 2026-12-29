@@ -1,11 +1,8 @@
-# lid.py
-# Input file formatted as ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/en/Qwen/Qwen3-Next-80B-A3B-Thinking/gmmlu-en.jsonl
-# Minimally, each example must have fields: thinking
-# Otherwise, script automatically detects "content" field containing both thinking and answer
+# Input file formatted as
+# ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/en/Qwen/Qwen3-Next-80B-A3B-Thinking/gmmlu-en.jsonl
+# Minimally, each example must have fields: thinking Otherwise, script automatically detects
+# "content" field containing both thinking and answer
 
-# Required fields to run LID task:
-# "thinking" or "content" (if "thinking" not present, will parse "content" into "thinking" and "answer")
-# "id" (unique identifier for each example, used for saving outputs)
 
 import argparse
 from datasets import load_dataset, Dataset
@@ -22,11 +19,8 @@ QWEN35CHAT = os.path.expandvars("${CSR_ROOT}/scripts/chat_template.jinja.txt")
 
 
 def shard_items(items, num_shards, shard_index):
-    """Return the contiguous slice of `items` assigned to shard `shard_index` of
-    `num_shards`, so a single large input can be split across Slurm array tasks.
-    With num_shards=1 (the default), returns `items` unchanged. Any remainder from
-    an uneven split is distributed one-per-shard starting from shard 0, so no
-    shard is empty unless num_shards > len(items)."""
+    """Return the contiguous slice of `items` assigned to shard `shard_index` of `num_shards`,
+    so a single large input can be split across Slurm array tasks."""
     if not (0 <= shard_index < num_shards):
         raise ValueError(f"shard_index ({shard_index}) must be in [0, num_shards) where num_shards={num_shards}")
 
@@ -42,8 +36,8 @@ def shard_items(items, num_shards, shard_index):
 
 def lid_output_filename(num_shards, shard_index):
     """lid-outputs.jsonl unsharded (matches pre-sharding behavior exactly), or
-    lid-outputs.shard{i}of{n}.jsonl per shard -- concatenate the shards before
-    running postprocess_lid.py."""
+    lid-outputs.shard{i}of{n}.jsonl per shard -- concatenate the shards before running
+    postprocess_lid.py."""
     if num_shards == 1:
         return "lid-outputs.jsonl"
     return f"lid-outputs.shard{shard_index}of{num_shards}.jsonl"
@@ -97,8 +91,6 @@ LANGUAGE2CODE = {
 
 CODE2LANGUAGE = {v: k for k, v in LANGUAGE2CODE.items()}
 
-# Global PIQA Nonparallel (and other FLORES-formatted datasets) carry a
-# "<lang>_<script>" language code (e.g. "zsm_latn") rather than ISO 639-1.
 FLORES2CODE = {
         "amh_ethi": "am",
         "eng_latn": "en",
@@ -390,7 +382,6 @@ def get_response_qwen3(model, tokenizer, inputs, temp, top_p, max_toks, top_k, m
         
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     if model_str.startswith("Qwen/Qwen3.5"):
         print("Using Qwen3.5 chat template with thinking disabled for LID task")
         outputs = model.generate(prompts, sampling_params)
@@ -402,7 +393,6 @@ def get_response_qwen3(model, tokenizer, inputs, temp, top_p, max_toks, top_k, m
                 sampling_params,))
 
 def parse_content(example, model: str) -> tuple[str, str]:
-    # split on first occurrence of </think>
     think_token = ""
     split_token = ""
     if model in {"deepseek-ai/DeepSeek-R1-Distill-Llama-8B", "Qwen/Qwen3-8B", "microsoft/Phi-4-reasoning", "Qwen/Qwen3-Next-80B-A3B-Thinking"}:
@@ -425,7 +415,6 @@ def parse_content(example, model: str) -> tuple[str, str]:
     return example
 
 def get_sentences(batch: dict, field: str):
-    # Expand each example into many examples, one per sentence
     out = {
         "sentence": [],
         "formatting": [],
@@ -478,7 +467,6 @@ def get_sentences(batch: dict, field: str):
 def get_mt_sentences(batch: dict, field: str):
     out = {}
     
-    # Add sentence-specific fields
     out["mt_sentence"] = []
     out["src_sentence"] = []
     out["sentence_idx"] = []
@@ -490,10 +478,8 @@ def get_mt_sentences(batch: dict, field: str):
 
         for sent_i, s in enumerate(mt_sentences):
             
-            # Determine if this is a formatting row
             is_formatting = (s.strip() == "") or (not any(c.isalpha() for c in s))
             
-            # Add sentence-specific fields
             out["sentence_idx"].append(sent_i)
             out["src_sentence"].append(batch["sentences"][ex_i][sent_i])
             out["mt_sentence"].append("" if is_formatting else s)
@@ -505,7 +491,6 @@ def get_mt_sentences(batch: dict, field: str):
     return out
 
     
-# Filter out examples where sentence counts don't match BEFORE expanding
 def check_sentence_match(ex, field):
     mt_sentences = ex[field].split("\n")
     return len(mt_sentences) == len(ex["sentences"])
@@ -547,12 +532,10 @@ def main(input_path: str, exclude: list[str] | None, model: str, output_dir: str
         for line in f:
             ex = json.loads(line)
             
-            # First pass: replace all NaN with None across all fields
             for key, val in ex.items():
                 if isinstance(val, float) and math.isnan(val):
                     ex[key] = None
                     
-            # Normalize all fields: 
             if ("prompt" in ex) and (not isinstance(ex["prompt"], str)):
                 ex["prompt"] = str(ex["prompt"])
             if ("thinking" in ex) and (not isinstance(ex["thinking"], str)):
@@ -578,7 +561,6 @@ def main(input_path: str, exclude: list[str] | None, model: str, output_dir: str
             if ("reference" in ex) and (not isinstance(ex["reference"], str)):
                 ex["reference"] = str(ex["reference"])
                     
-            # Normalize "score" to bool or None
             val = ex.get("score", None)
             
             if isinstance(val, float) and math.isnan(val):
@@ -598,7 +580,6 @@ def main(input_path: str, exclude: list[str] | None, model: str, output_dir: str
             elif val is None:
                 ex["score"] = False
                 
-            # if already bool, keep as-is
             data.append(ex)
     
     data = Dataset.from_list(data)
@@ -671,14 +652,12 @@ def main(input_path: str, exclude: list[str] | None, model: str, output_dir: str
             fn_kwargs={"field": src_field}
         )
         print("Data mapped to {} sentence-level instances".format(len(data)))
-        # Drop formatting-only rows
         non_formatting_data = data.filter(lambda example: example["mt_sentence"].strip() != "")
         print("{} instances remain after filtering out formatting-only rows".format(len(non_formatting_data)))
         
         formatting_data = data.filter(
                                 lambda example: example["mt_sentence"].strip() == ""
                             )
-        # Build improved_mt_prompt
         data = non_formatting_data.map(get_improved_mt, fn_kwargs={"language": language})
         print("{} instances with prompt constructed".format(len(data)))
     elif task == "improve_mt_rr":
@@ -704,7 +683,6 @@ def main(input_path: str, exclude: list[str] | None, model: str, output_dir: str
         
         print("Data mapped to {} sentence-level instances".format(len(data)))
         
-        # Drop formatting-only rows
         non_formatting_data = data.filter(lambda example: example["mt_sentence"].strip() != "")
         
         print("{} instances remain after filtering out formatting-only rows".format(len(non_formatting_data)))
@@ -713,7 +691,6 @@ def main(input_path: str, exclude: list[str] | None, model: str, output_dir: str
                                 lambda example: example["mt_sentence"].strip() == ""
                             )
         
-        # Build improved_mt_prompt
         data = non_formatting_data.map(get_improved_mt_refine_random, fn_kwargs={"language": language})
         
         print("{} instances with prompt constructed".format(len(data)))
@@ -797,13 +774,11 @@ def main(input_path: str, exclude: list[str] | None, model: str, output_dir: str
                                             min_p=min_p, model_str=model, presence_penalty=presence_penalty, repetition_penalty=repetition_penalty)
 
     if debug:
-        # print prompts and outputs
         for i in range(len(prompts)):
             print(f"Prompt {i}: {prompts[i]}")
             print(f"Output {i}: {outputs[i].outputs[0].text}")
             print("------")
 
-    # save outputs, including prompts
     if task == "lid":
         with open(os.path.join(output_dir, lid_output_filename(num_shards, shard_index)), 'w') as out_f:
             for i in range(len(outputs)):

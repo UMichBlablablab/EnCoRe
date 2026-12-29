@@ -1,13 +1,5 @@
-# test_assemble_improved_mt.py
-#
-# Characterization tests for scripts/assemble_improved_mt.py, the step that turns
-# sentence-level Apertus `improve_mt_rr` outputs (improved-mt-rr-outputs.jsonl) back
-# into one record per sample. The Swahili Gemma pipeline (see README, "Swahili MT
-# post-processing") depends on two behaviours that had no coverage:
-#   1. stripping the boilerplate Apertus prepends to its Swahili refinements, and
-#   2. falling back to the original MT sentence when a refinement looks like the
-#      model talking about the task instead of translating (too long, or mentions
-#      "translation"/"note"/"sorry" when the source MT did not).
+# Characterization tests for scripts/assemble_improved_mt.py, the step that turns sentence-level
+# Apertus `improve_mt_rr` outputs (improved-mt-rr-outputs.jsonl) back into one record per sample.
 import json
 
 import pytest
@@ -46,8 +38,8 @@ def test_swahili_boilerplate_prefix_is_stripped(tmp_path, improved):
 
 
 def test_refinement_more_than_twice_as_long_falls_back_to_mt(tmp_path):
-    mt = "Habari asubuhi"  # 2 words
-    improved = "Habari ya asubuhi kwako rafiki yangu mpendwa sana"  # 8 words, no trigger words
+    mt = "Habari asubuhi"
+    improved = "Habari ya asubuhi kwako rafiki yangu mpendwa sana"
 
     out = _assemble(tmp_path, [_rec("a/test/1", 0, mt, improved)])
 
@@ -56,8 +48,8 @@ def test_refinement_more_than_twice_as_long_falls_back_to_mt(tmp_path):
 
 @pytest.mark.parametrize("trigger", ["translation", "note", "sorry"])
 def test_refinement_introducing_meta_word_falls_back_to_mt(tmp_path, trigger):
-    mt = "Habari ya asubuhi"  # 3 words
-    improved = f"Habari {trigger} asubuhi"  # not >2x longer, only the trigger differs
+    mt = "Habari ya asubuhi"
+    improved = f"Habari {trigger} asubuhi"
 
     out = _assemble(tmp_path, [_rec("a/test/1", 0, mt, improved)])
 

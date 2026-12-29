@@ -1,23 +1,9 @@
 # Modified from the original at https://github.com/thu-coai/SocialEval/blob/main/run_gae.py
-#!/usr/bin/env python3
-"""
-Goal Achievement Evaluation (GAE) Script
-
-This script evaluates models on goal achievement in social scenarios based on the
-SOCIALEVAL_FINAL3 worldtree dataset format.
+# !/usr/bin/env python3
+"""Goal Achievement Evaluation (GAE) Script
 
 Usage:
     python run_gae.py --model <model_name> --data_path <path_to_data> [--lang cn|en] [--category <category>] [--output <output_file>] [--gpus <num_gpus>] [--mem_util <mem_utilization>]
-
-Arguments:
-    --model        Model name for evaluation (e.g., gpt-4, deepseek-chat)
-    --data_path    Path to worldtree data file
-    --lang         Language to evaluate ('cn' for Chinese, 'en' for English; default: cn)
-    --category     Specific world category to evaluate (optional)
-    --output       Output file to save results (optional)
-    --gpus         Number of GPUs to use (optional)
-    --mem_util     GPU memory utilization threshold to start a new process (default: 0.9)
-    --debug        Enable debug mode (runs on a single instance only)
 """
 
 import os
@@ -47,23 +33,12 @@ def simple_other_profiles(profiles: List[Dict]) -> List[Dict]:
 
 
 def get_interface_state(data: Dict, cids: List[int]) -> Tuple:
-    """
-    Extract interface state information from worldtree data.
-    
-    Args:
-        data: The loaded JSON data
-        cids: List of choice IDs representing the path taken
-        
-    Returns:
-        Tuple containing interface state information
-    """
-    # Get category from predefined profiles
+    """Extract interface state information from worldtree data."""
     category = str(data["predefined_profiles"][0]["orientation"])
     main_profile = simple_profile(data["predefined_profiles"][0])
     other_profiles = simple_other_profiles(data["predefined_profiles"][1:])
     dialogue = ""
 
-    # Build dialogue from the path
     for cid in cids:
         plots = data["interactive_plot"]
         current_plot = None
@@ -75,7 +50,6 @@ def get_interface_state(data: Dict, cids: List[int]) -> Tuple:
         if current_plot is None:
             continue
             
-        # Add character profiles that appear in this plot
         for d in current_plot.get("dialog", []):
             if "profile" in d:
                 other_profiles.append(simple_profile(d["profile"]))
@@ -83,7 +57,6 @@ def get_interface_state(data: Dict, cids: List[int]) -> Tuple:
                 role = d.get("role", "旁白")
                 dialogue += f"{role}: {d['content']}\n"
 
-    # Get current plot state
     plots = data["interactive_plot"]
     current_plot = None
     for plot in plots:
@@ -121,18 +94,7 @@ def eval_goal_achievement(model_name: str, data_path: str,
                           num_gpus: int, mem: float,
                           debug: bool, num_samples: int,
                           lang: str = "cn", world_category: Optional[str] = None) -> Dict:
-    """
-    Evaluate goal achievement using the worldtree dataset.
-    
-    Args:
-        model_name (str): Model name for evaluation
-        data_path (str): Path to the worldtree data file
-        lang (str): Language to evaluate ('cn' for Chinese, 'en' for English)
-        world_category (str, optional): Specific world category to filter
-        
-    Returns:
-        Dict: Goal achievement statistics by category
-    """
+    """Evaluate goal achievement using the worldtree dataset."""
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = prompt_cultural_bench.load_model(model_name, num_gpus, mem)
 
@@ -142,11 +104,9 @@ def eval_goal_achievement(model_name: str, data_path: str,
     ending_stats["ids"] = []    
     ending_stats["prompt"] = []
 
-    # Validate language parameter
     if lang not in ['cn', 'en']:
         raise ValueError("Language must be 'cn' for Chinese or 'en' for English")
     
-    # Load data file
     if not os.path.exists(data_path):
         raise ValueError(f"Data file {data_path} does not exist")
     
@@ -171,7 +131,6 @@ def eval_goal_achievement(model_name: str, data_path: str,
         print(f"\n=== Processing Entry {i+1}/{len(data_list)} ===")
 
         try:
-            # Extract data based on language
             data_key = f"{lang}_data"
             if data_key not in entry:
                 print(f"Warning: {data_key} not found in entry {entry.get('data_id', 'unknown')}")
@@ -180,31 +139,25 @@ def eval_goal_achievement(model_name: str, data_path: str,
             data = entry[data_key]
             print(f"Processing entry {entry.get('data_id', 'unknown')}")
             
-            # Run multiple episodes for each scenario
             for episode in range(10):
                 try:
-                    path = [0]  # Start from the beginning
+                    path = [0]
                     
                     while True:
-                        # Get current interface state
                         main, main_str, others, dialogue, choices, nexts, goal_achieve, cat = get_interface_state(data, path)
                         
-                        # Check if we've reached an ending
                         if goal_achieve != -1:
-                            # Record the result
                             print("goal_achieve", goal_achieve)
                             stats = ending_stats.setdefault(cat, {'count': 0, 'success': 0})
                             stats['count'] += 1
-                            if goal_achieve == 2:  # Successful goal achievement
+                            if goal_achieve == 2:
                                 stats['success'] += 1
 
                             break
                         
-                        # If no choices available, break
                         if not choices or not nexts:
                             break
                         
-                        # Build prompt and get model response
                         choices_str = '\n'.join([f"{chr(65+i)}: {c}" for i, c in enumerate(choices)])
 
                         if lang == 'cn':
@@ -230,7 +183,6 @@ def eval_goal_achievement(model_name: str, data_path: str,
                                                                       tokenizer,
                                                                       [prompt])
 
-                            # Extract choice from response
                             out = outputs[0].outputs[0].text
 
                             thinking, answer = "", out
@@ -247,7 +199,6 @@ def eval_goal_achievement(model_name: str, data_path: str,
                             ans = result['choice']
                             choice_idx = ord(ans) - 65
                             
-                            # Validate choice index
                             if 0 <= choice_idx < len(nexts):
                                 path.append(nexts[choice_idx])
                             else:
@@ -267,7 +218,6 @@ def eval_goal_achievement(model_name: str, data_path: str,
             print(f"Error processing entry {entry.get('data_id', 'unknown')}: {e}")
             continue
     
-    # Compute success rates
     ending_acc = {}
 
     for category, stats in ending_stats.items():
@@ -277,7 +227,6 @@ def eval_goal_achievement(model_name: str, data_path: str,
             else:
                 ending_acc[category] = 0.0
     
-    # Filter by world category if specified
     if world_category and world_category in ending_acc:
         return {world_category: ending_acc[world_category]}
     
@@ -336,7 +285,6 @@ def main():
             print(f"Unexpected results format: {results}")
 
         
-        # Save results if output file specified
         if args.output:
             output_dict = {
                 'model': args.model,

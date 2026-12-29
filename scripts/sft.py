@@ -1,5 +1,5 @@
-# sft.py
-# Example usage (current implementation expects a dataset directory with splits saved via datasets.save_to_disk):
+# Example usage (current implementation expects a dataset directory with splits saved via
+# datasets.save_to_disk):
 #
 # 1) Train from a dataset directory containing train/val/test (each saved with datasets.save_to_disk):
 # python sft.py \
@@ -18,7 +18,8 @@
 #   --n 1000 \              # choose only one of --n or --budget
 #   --memory_profile /tmp/mem_profile.json  # optional: path to dump CUDA memory snapshot
 #
-# 2) Train using pre-tokenized or already-processed splits saved on disk (same usage; datapath should point to folder):
+# 2) Train using pre-tokenized or already-processed splits saved on disk (same usage; datapath
+# should point to folder):
 # python sft.py \
 #   --datapath /path/to/prepared_dataset_dir \
 #   --model_name your/model-name-or-path \
@@ -27,15 +28,6 @@
 #   --batch_size 4 \
 #   --r 4 \
 #   --budget 100000         # token budget alternative to --n
-#
-# Notes:
-# - datapath must be a directory containing "train", "val", and "test" splits saved with datasets.save_to_disk.
-# - --data_output_dir is optional but used to save tokenized splits; saved directories are named as:
-#     <language>_<model_repo_name>_tokenized/{train,val,test}
-# - Only one of --n or --budget should be provided.
-# - --bf16 requests bfloat16; if not supported the script will fall back to fp16.
-# - --gc enables gradient checkpointing handling inside the script.
-# - The script uses trust_remote_code=True when loading tokenizer/model if available (for non-standard repos).
 import argparse
 from datasets import load_from_disk
 import evaluate
@@ -48,8 +40,8 @@ import sys
 import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM, DataCollatorForLanguageModeling, TrainingArguments, Trainer
 
-HF_USER = os.environ.get("HF_USER", "your-hf-username")  # Replace with your Hugging Face username
-os.environ['HF_HOME'] = os.path.expandvars("${HF_HOME}/")  # Set HF cache directory
+HF_USER = os.environ.get("HF_USER", "your-hf-username")
+os.environ['HF_HOME'] = os.path.expandvars("${HF_HOME}/")
 
 ISO2LANG = {
     "af": "Afrikaans",
@@ -127,21 +119,17 @@ def postprocess_text(preds, labels):
 
 def compute_metrics(eval_preds, tokenizer, metric):
     preds, labels = eval_preds
-    # In case the model returns more than the prediction logits
     if isinstance(preds, tuple):
         preds = preds[0]
 
-    # Convert logits to token IDs
     if isinstance(preds, np.ndarray) and preds.ndim == 3:
         preds = np.argmax(preds, axis=-1)
 
     decoded_preds = tokenizer.batch_decode(preds, skip_special_tokens=True)
 
-    # Replace -100s in the labels as we can't decode them
     labels = np.where(labels != -100, labels, tokenizer.pad_token_id)
     decoded_labels = tokenizer.batch_decode(labels, skip_special_tokens=True)
 
-    # Some simple post-processing
     decoded_preds = [pred.strip() for pred in decoded_preds]
     decoded_labels = [[label.strip()] for label in decoded_labels]
 
@@ -154,7 +142,6 @@ def main(datapath, model_name, model_output_dir, data_output_dir, batch_size, n,
     print("RANK", os.environ.get("RANK"), "LOCAL_RANK", os.environ.get("LOCAL_RANK"))
     print("torch.cuda.device_count()", torch.cuda.device_count())
 
-    # --- bf16 / fp16 diagnostic and safe fallback (runs in every process) ---
     print(f"PID={os.getpid()} RANK={os.environ.get('RANK')} LOCAL_RANK={os.environ.get('LOCAL_RANK')}")
     print("CUDA_VISIBLE_DEVICES=", os.environ.get("CUDA_VISIBLE_DEVICES"))
     print("torch", torch.__version__, "cuda", torch.version.cuda)
@@ -165,7 +152,6 @@ def main(datapath, model_name, model_output_dir, data_output_dir, batch_size, n,
         is_bf16_supported = False
     print("torch.cuda.is_bf16_supported()", is_bf16_supported)
 
-    # If user requested bf16 but this process doesn't report support, fall back safely.
     fp16 = False
     if bf16:
         if not (torch.cuda.is_available() and is_bf16_supported):
@@ -178,8 +164,6 @@ def main(datapath, model_name, model_output_dir, data_output_dir, batch_size, n,
     global TOKENIZER, METRIC
     
     print("Loading model and tokenizer:", model_name)
-    # Some repos (distill/adapter artifacts) omit model_type in config.json.
-    # First try trusting remote code (for custom model/tokenizer). Fallback to plain load.
     try:
         TOKENIZER = AutoTokenizer.from_pretrained(model_name, use_fast=False, trust_remote_code=True)
     except Exception as e:
@@ -262,7 +246,6 @@ def main(datapath, model_name, model_output_dir, data_output_dir, batch_size, n,
     print("Tokens in one sample input:", len(tokenized_data_train[0]["input_ids"]))
     print("Tokens in one sample target:", len(tokenized_data_train[0]["labels"]))
 
-    # Try loading model with trust_remote_code for non-standard repos.
     try:
         model = AutoModelForCausalLM.from_pretrained(model_name, 
                                                      torch_dtype=torch.bfloat16 if bf16 else torch.float16 if fp16 else "auto",
@@ -273,8 +256,6 @@ def main(datapath, model_name, model_output_dir, data_output_dir, batch_size, n,
         model = AutoModelForCausalLM.from_pretrained(model_name, 
                                                      torch_dtype=torch.bfloat16 if bf16 else torch.float16 if fp16 else "auto")
 
-    # Handle gradient checkpointing safely under distributed training.
-    # Reentrant checkpointing can break with DDP + PEFT/LoRA.
     if gradient_checkpointing:
         print("Gradient checkpointing detected. Assume distributed training.")
 
@@ -309,7 +290,6 @@ def main(datapath, model_name, model_output_dir, data_output_dir, batch_size, n,
                              lora_dropout=0.1,
                              target_modules=target_modules,)
 
-    # Attach PEFT/LoRA on every rank consistently
     model = get_peft_model(model, peft_config)
     model.print_trainable_parameters()
 
@@ -327,7 +307,7 @@ def main(datapath, model_name, model_output_dir, data_output_dir, batch_size, n,
                                         bf16=bf16,
                                         fp16=fp16,
                                         dataloader_num_workers=workers,
-                                        gradient_checkpointing=False, # this parameter is set manually above already
+                                        gradient_checkpointing=False,
                                         ddp_find_unused_parameters=True,
                                         run_name="sft-parallel-prompts-{}-{}".format(model_name.split("/")[-1], language),)
     

@@ -2,7 +2,7 @@
 #SBATCH --job-name=sw-improve-mt-ans-a6000
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=24:00:00               # <-- UPDATE after the CoT smoke test reports its throughput
+#SBATCH --time=24:00:00
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --gres=gpu:A6000:4
@@ -11,14 +11,7 @@ export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
 
-# Fixed vLLM port, distinct from the CoT array (22000-22199) and the LID array (20000-20199),
-# since all three can be scheduled onto node-b at once. See improve_sw_mt_cot_gemma_a6000.sh.
 export VLLM_PORT=23000
-
-# A6000 variant of improve_sw_mt_answer_gemma.sh: same bf16 weights and TP=4, only the memory
-# flags differ. See improve_sw_mt_cot_gemma_a6000.sh for the fit arithmetic and why
-# --num_shards must not be used. If vLLM OOMs during CUDA graph capture, add --enforce_eager.
-# Run after Step 1 (compile-gemma-sw-mt-inputs.sh). Refuses to overwrite existing output.
 
 BASE=${CSR_WORK}/reasoning-behavior/sft_data/langbridge
 INPUT=$BASE/en/google/gemma-4-26B-A4B-it/gmmlu-en-verified-with-sw-answers-deduped.jsonl

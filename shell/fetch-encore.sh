@@ -3,7 +3,7 @@
 #
 #   bash shell/fetch-encore.sh                 # eval outputs + taxonomy/lmer + misc (what the regressions need)
 #   bash shell/fetch-encore.sh --only sft      # SFT training sets (for LLaMA-Factory)
-#   bash shell/fetch-encore.sh --only all      # the whole release (about 13 GB)
+#   bash shell/fetch-encore.sh --only all      # the whole release (about 5 GB)
 #   bash shell/fetch-encore.sh --link-only     # only (re)create the links for what is already downloaded
 #
 # Options:
@@ -38,7 +38,7 @@ DIR="${DIR:-$ROOT/data-release}"
 
 if [ "$LINK_ONLY" -eq 0 ]; then
     case "$ONLY" in
-        analysis) INCLUDE=("eval-outputs/*" "taxonomy/lmer/*" "misc/*" "README.md" "MANIFEST.sha256") ;;
+        analysis) INCLUDE=("eval-outputs/*" "taxonomy/lmer/*" "misc/*" "README.md") ;;
         eval)     INCLUDE=("eval-outputs/*" "misc/*") ;;
         taxonomy) INCLUDE=("taxonomy/*") ;;
         sft)      INCLUDE=("sft/*" "eval-split/reasoning-eval/*") ;;
@@ -46,8 +46,6 @@ if [ "$LINK_ONLY" -eq 0 ]; then
         *) echo "unknown --only value: $ONLY (analysis | eval | taxonomy | sft | all)" >&2; exit 2 ;;
     esac
     echo "Downloading $REPO (${ONLY}) to $DIR"
-    # huggingface_hub's Python API rather than its command-line tool, whose name and options
-    # differ between versions (huggingface-cli / hf).
     "${PYTHON:-python}" - "$REPO" "$DIR" ${INCLUDE[@]+"${INCLUDE[@]}"} <<'PY'
 import sys
 from huggingface_hub import snapshot_download
@@ -63,7 +61,6 @@ if [ ! -d "$DIR" ]; then
 fi
 DIR="$(cd "$DIR" && pwd)"
 
-# link <path under the release> <path under the repository>
 link() {
     local src="$DIR/$1" dst="$ROOT/$2"
     if [ ! -e "$src" ]; then
@@ -81,10 +78,8 @@ link() {
 
 for d in \
     postprocessed-results-test-recoded-v2 \
-    postprocessed-results-test-full \
     postprocessed-results-gemma-recoded-v2 \
     postprocessed-results-global-piqa-nonparallel-translated-instructions-recoded-v2 \
-    postprocessed-results-global-piqa-nonparallel-translated-instructions-full \
     postprocessed-results-gemma-global-piqa-nonparallel-translated-instructions-recoded-v2
 do
     link "eval-outputs/$d" "$d"

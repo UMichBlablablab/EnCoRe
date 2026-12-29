@@ -5,15 +5,6 @@
 #SBATCH --time=96:00:00
 #SBATCH --gres=gpu:A100:4
 #SBATCH --array=0-19%1
-# Apertus 70B refinement of the Gemma CoT machine translation, one array task per
-# translated part file. Array (not --num_shards): improve_mt_rr sharding in lid.py is
-# unsafe -- every shard would write the same improved-mt-rr-outputs.jsonl and
-# save_improved_translations pairs shard-local outputs with the unsharded data.
-#
-# Run after Step 1 (compile-gemma-sw-mt-inputs.sh) and after every CoT translation
-# job has finished. Submit one task first (sbatch --array=0 ...) and inspect
-# $OUT/<part>/improved-mt-rr-outputs.jsonl before fanning out.
-# Tasks whose output already exists are skipped, so the array is safe to resubmit.
 export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
@@ -39,7 +30,6 @@ fi
 
 start_time=$(date +%s)
 
-# --generator is inert here (parse_content only runs when `thinking` is absent).
 python scripts/lid.py \
   "$INPUT" \
   --exclude data/reasoning-eval/sw data/reasoning-test/sw \

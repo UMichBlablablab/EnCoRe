@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=qwen-lid-id        # Job name                                                                               
+#SBATCH --job-name=qwen-lid-id
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:2
 
@@ -16,7 +16,6 @@ export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
 
-# Baseline
 python scripts/lid.py \
     postprocessed-results-test/base-id-Qwen3-8B-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -31,7 +30,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# English-language reasoning
 python scripts/lid.py \
     postprocessed-results-test/langbridge-id-Qwen3-8B-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -46,7 +44,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# Machine translation
 python scripts/lid.py \
     postprocessed-results-test/mt-id-Qwen3-8B-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -61,7 +58,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# Native-language reasoning
 python scripts/lid.py \
     postprocessed-results-test/native-bridge-id-Qwen3-8B-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -76,7 +72,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# Prompt translation
 python scripts/lid.py \
     postprocessed-results-test/pp-id-Qwen3-8B-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -91,7 +86,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# Strategically code-switched reasoning
 python scripts/lid.py \
     postprocessed-results-test/strategic-csw-id-Qwen3-8B-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -106,7 +100,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# Synthetically code-switched reasoning
 python scripts/lid.py \
     postprocessed-results-test/synthetic-csw-id-Qwen3-8B-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \

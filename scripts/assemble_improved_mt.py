@@ -1,20 +1,9 @@
 # Usage: python scripts/assemble_improved_mt.py <input> <output>
 
-# input format 1:
+"""{ "sample_id": "conceptual_physics/test/72", "sentence_idx": 0, "original_sentence": "...",
+"mt_sentence": "...", "improved_mt_prompt": "...", "improved_mt_output": "..." }
 """
-{
-    "sample_id": "conceptual_physics/test/72",
-    "sentence_idx": 0,
-    "original_sentence": "...",
-    "mt_sentence": "...",
-    "improved_mt_prompt": "...",    
-    "improved_mt_output": "..."
-}
-"""
-# input format 2
-# {"sample_id": "moral_scenarios/test/658", "sentence_idx": 23, "formatting": ""}
 
-# output format
 """
 {
     "sample_id": "conceptual_physics/test/72",
@@ -32,7 +21,6 @@ def main(input, output):
     with open(input, 'r') as f:
         data = [json.loads(line) for line in f]
         
-    # gather entries with matching sample_id, assemble in order of sentence_idx
     sample_dict = {}
     for entry in data:
         sample_id = entry["sample_id"]
@@ -44,10 +32,8 @@ def main(input, output):
     rejected_improvements = 0
     with open(output, 'w') as out_f:
         for sample_id, entries in sample_dict.items():
-            # sort by sentence_idx
             entries.sort(key=lambda x: x["sentence_idx"])
             
-            # rename "formatting" -> "original_txt"
             entries = [
                 {
                     "original_sentence": entry.get("formatting", entry.get("original_sentence", "")),
@@ -57,10 +43,7 @@ def main(input, output):
                 for entry in entries
             ]
             
-            # some light cleaning
-            # don't allow improved_mt_output to be more than 2x longer than mt_sentence, if it is, keep mt_sentence
             for entry in entries:
-                # English
                 if "translation (without explanation):" in entry["improved_mt_output"]:
                     print("Original:", entry["improved_mt_output"])
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("translation (without explanation):")[1].strip()
@@ -98,7 +81,6 @@ def main(input, output):
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("However")[0].strip()
                     print("Cleaned suffix:", entry["improved_mt_output"]) 
                     
-                # Swahili
                 if entry["improved_mt_output"].startswith("Hapa ni tafsiri bora zaidi kwa Kiswahili:"):
                     print("Original:", entry["improved_mt_output"])
                     entry["improved_mt_output"] = entry["improved_mt_output"].replace("Hapa ni tafsiri bora zaidi kwa Kiswahili:", "").strip()
@@ -112,7 +94,6 @@ def main(input, output):
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("Tafsiri bora zaidi kwa Kiswahili:")[1].strip()
                     print("Cleaned suffix:", entry["improved_mt_output"]) 
                     
-                # Amharic
                 if entry["improved_mt_output"].startswith("ለዚህ አስተያየት በተሻለ አማርኛ ትርጉም እነሆ፡"):
                     print("Original:", entry["improved_mt_output"])
                     entry["improved_mt_output"] = entry["improved_mt_output"].replace("ለዚህ አስተያየት በተሻለ አማርኛ ትርጉም እነሆ፡", "").strip()
@@ -130,7 +111,6 @@ def main(input, output):
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("የተሻሻለ አማርኛ ትርጉም:")[1].strip()
                     print("Cleaned Amharic MT prefix:", entry["improved_mt_output"])
                 
-                # Hindi
                 if "बेहतर हिंदी अनुवाद:" in entry["improved_mt_output"]:
                     print("Original:", entry["improved_mt_output"])
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("बेहतर हिंदी अनुवाद:")[1].strip()
@@ -140,7 +120,6 @@ def main(input, output):
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("स्रोत:")[1].strip()
                     print("Cleaned Hindi prefix:", entry["improved_mt_output"])
                     
-                # indonesian
                 if "(Perhatikan:" in entry["improved_mt_output"]:
                     print("Original:", entry["improved_mt_output"])
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("(Perhatikan:")[0].strip()
@@ -150,7 +129,6 @@ def main(input, output):
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("Terjemahan lebih baik:")[1].strip()
                     print("Cleaned Indonesian prefix:", entry["improved_mt_output"])
                 
-                # ms
                 if "Terjemahan yang lebih baik:" in entry["improved_mt_output"]:
                     print("Original:", entry["improved_mt_output"])
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("Terjemahan yang lebih baik:")[1].strip()
@@ -160,13 +138,11 @@ def main(input, output):
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("(Nota")[0].strip()
                     print("Cleaned trailing note:", entry["improved_mt_output"])
                     
-                # Yoruba
                 if "Yoruba translation:" in entry["improved_mt_output"]:
                     print("Original:", entry["improved_mt_output"])
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("Yoruba translation:")[1].strip()
                     print("Cleaned Yoruba prefix:", entry["improved_mt_output"])
                     
-                # Agnostic
                 if ("(" in entry["improved_mt_output"]) and entry["improved_mt_output"].endswith(")") and ("(" not in entry["mt_sentence"]) and ("(" not in entry["original_sentence"]):
                     print("Original:", entry["improved_mt_output"])
                     entry["improved_mt_output"] = entry["improved_mt_output"].split("(")[0].strip()

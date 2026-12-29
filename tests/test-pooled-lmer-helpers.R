@@ -1,14 +1,9 @@
-# Unit tests for notebooks/pooled-lmer-helpers.R -- the pure (no lme4/data-loading)
-# helpers factored out of notebooks/pooled-lmer.R so they can be tested without
 # running the full 520 MB pooled analysis (pooled-lmer.R has no sourcing guard).
-#
 # Run all tests in this directory with: bash tests/run-tests.sh
 # (uses the conda `r` env's Rscript + testthat, per notebooks/pooled-lmer.R's header.)
 
 library(testthat)
 
-# repo_root is only for real-data fixtures; the helper is sourced relative to tests/
-# (run-tests.sh cd's there) so a worktree's tests exercise that worktree's copy.
 repo_root <- Sys.getenv("CSR_ROOT", unset = getwd())
 source(file.path("..", "notebooks", "pooled-lmer-helpers.R"))
 
@@ -136,13 +131,6 @@ test_that("an unknown flag still errors", {
   expect_error(parse_args(c("--not-a-real-flag=1"), DEFAULT_ARGS), "Unknown flag")
 })
 
-# --- 11. summarize_vif(): GVIF-adjusted vs plain-VIF comparison rule (stepVIF) -------
-# https://search.r-project.org/CRAN/refmans/pedometrics/html/stepVIF.html: a plain VIF
-# vector is compared to the cutoff directly, but car::vif()'s GVIF^(1/(2*Df)) column is
-# already on a "per coefficient" scale comparable to sqrt(VIF), so it must be compared to
-# sqrt(cutoff) instead. pooled-lmer.R historically compared the adjusted column to the raw
-# cutoff -- the bug these tests pin down and fix.
-
 test_that("summarize_vif() on a plain named-numeric VIF vector compares to the raw cutoff", {
   s <- summarize_vif(c(train_exs = 5, mt = 3), cutoff = 4)
   expect_equal(s$rule, "vif")
@@ -168,7 +156,6 @@ test_that("summarize_vif() flags a GVIF-adjusted value of 2.5 against cutoff=4 (
     nrow = 2, dimnames = list(c("mt", "condition"), c("GVIF", "Df", "GVIF^(1/(2*Df))"))
   )
   s <- summarize_vif(m, cutoff = 4)
-  # Under the old (buggy) rule -- compare 2.5 to 4 -- this would NOT be flagged.
   expect_true("condition" %in% s$flagged)
 })
 
@@ -205,8 +192,6 @@ test_that("summarize_vif() with all-NA values reports NA max_vif with no flags o
   expect_equal(s$flagged, character(0))
 })
 
-# --- 12. choose_vif_drop_term() / format_vif_drops(): VIF drop preference order -------
-
 test_that("choose_vif_drop_term() prefers train_exs over a higher-VIF non-preferred term", {
   vif_info <- summarize_vif(c(train_exs = 5, condition = 8), cutoff = 4)
   term <- choose_vif_drop_term(vif_info, kept_fixed = c("train_exs", "condition"))
@@ -235,8 +220,6 @@ test_that("choose_vif_drop_term() returns NA when nothing is flagged, values is 
 test_that("format_vif_drops() matches pooled-lmer.R's original '; '-joined sprintf format", {
   expect_equal(format_vif_drops(c("train_exs", "mt"), c(train_exs = 6.35, mt = 4.1)), "train_exs=6.35; mt=4.10")
 })
-
-# --- 13. parse_r2(): normalizing MuMIn::r.squaredGLMM()'s two possible shapes ---------
 
 test_that("parse_r2() on a 2x2 glmer-shaped matrix (theoretical/delta rows) uses the delta row", {
   m <- matrix(c(0.1, 0.12, 0.3, 0.35), nrow = 2, dimnames = list(c("theoretical", "delta"), c("R2m", "R2c")))
@@ -274,8 +257,6 @@ test_that("parse_r2() always returns a 3-element list of doubles/character with 
   expect_true(is.double(r$R2m))
   expect_true(is.double(r$R2c))
 })
-
-# --- 14. resolve_predictors(): configurable predictor sets, order-preserving ---------
 
 test_that("resolve_predictors() with no add/drop is identity (backward-compat pin)", {
   expect_equal(resolve_predictors(ADJUSTED_PREDICTORS), ADJUSTED_PREDICTORS)
@@ -320,8 +301,6 @@ test_that("resolve_predictors() dropping everything returns character(0) rather 
   out <- resolve_predictors(c("a", "b"), drop = c("a", "b"))
   expect_equal(out, character(0))
 })
-
-# --- 15. normalize_predictors(): z-score numeric predictors, never the DV -----------
 
 behaviors_fixture <- function() {
   data.frame(
@@ -391,8 +370,6 @@ test_that("normalize_predictors() preserves row count and column order", {
   expect_equal(names(out$data), names(df))
 })
 
-# --- 16. dv_family(): binomial vs gaussian outcome detection -----------------------
-
 test_that("dv_family() detects binomial for a 0/1 numeric or logical column", {
   expect_equal(dv_family(data.frame(correct = c(0, 1, 1, NA)), "correct"), "binomial")
   expect_equal(dv_family(data.frame(correct = c(TRUE, FALSE)), "correct"), "binomial")
@@ -406,8 +383,6 @@ test_that("dv_family() honors an explicit override regardless of the column's sh
   expect_equal(dv_family(data.frame(correct = c(0, 1)), "correct", override = "gaussian"), "gaussian")
   expect_equal(dv_family(data.frame(cmi = c(1.5, 2.3)), "cmi", override = "binomial"), "binomial")
 })
-
-# --- 17. parse_args(): new flags for --dv/--predictors/--groups/--vif-*/--normalize ----
 
 test_that("parse_args() parses --vif-cutoff as numeric and validates it", {
   args <- parse_args(c("--vif-cutoff=10"), DEFAULT_ARGS)
@@ -468,11 +443,6 @@ test_that("parse_args() --skip-r2 sets a bare flag, default FALSE", {
   expect_true(parse_args(c("--skip-r2"), DEFAULT_ARGS)$skip_r2)
 })
 
-# --- 18. parse_args(): --mmlu-dir override for the Global MMLU input directory -------
-# Lets a re-run against the reparsed-answer-parser prep-lmer output (see
-# shell/run-prep-lmer-global-mmlu.sh) be pointed at without touching
-# postprocessed-results-test/, so the current (pre-rescore) results stay untouched.
-
 test_that("DEFAULT_ARGS$mmlu_dir defaults to NULL (backward-compat: postprocessed-results-test/)", {
   expect_null(DEFAULT_ARGS$mmlu_dir)
 })
@@ -482,11 +452,6 @@ test_that("parse_args() parses --mmlu-dir as a plain string", {
   expect_equal(args$mmlu_dir, "postprocessed-results-test-reparsed")
 })
 
-# --- 19. parse_args(): --piqa-dir override for the Global PIQA input directory -------
-# Mirrors --mmlu-dir: lets a run point at the (translated-instructions, English-framing-
-# free) postprocessed directory without touching the hardcoded English-framed default in
-# pooled-lmer.R.
-
 test_that("DEFAULT_ARGS$piqa_dir defaults to NULL (backward-compat: postprocessed-results-global-piqa-nonparallel/)", {
   expect_null(DEFAULT_ARGS$piqa_dir)
 })
@@ -495,11 +460,6 @@ test_that("parse_args() parses --piqa-dir as a plain string", {
   args <- parse_args(c("--piqa-dir=postprocessed-results-global-piqa-nonparallel-translated-instructions"), DEFAULT_ARGS)
   expect_equal(args$piqa_dir, "postprocessed-results-global-piqa-nonparallel-translated-instructions")
 })
-
-# --- 20. attach_mt(): fills the corrected `mt` column from an mt_variant-selected
-# mt_quality.csv-derived column, but only when "mt" is actually requested as a predictor
-# -- lets --predictors=...,mt work on the unadjusted path, which (unlike the adjusted/
-# CSW-behavior path) never otherwise attaches a corrected `mt` column.
 
 attach_mt_fixture <- function() {
   data.frame(
@@ -548,32 +508,9 @@ test_that("existing backward-compat flags still parse correctly alongside the ne
   expect_equal(args$vif_cutoff, VIF_THRESHOLD)
 })
 
-# --- recode_boundary() / normalize_predictors(skip=) / BOUNDARY_PREDICTORS ---
-# Covers the boundary-aware recoding this file gained so that
-# notebooks/pooled-lmer.R's unadjusted and adjusted (behavior) models can be fit on
-# the SAME rows, instead of the adjusted model silently dropping every row with no
-# code-switching inside <think> (see scripts/recode_csw_rows.py, which produces the
-# switch_prompt_reasoning/switch_reasoning_answer/intra_reasoning_csw/empty_reasoning
-# columns this expects as input).
-#
-# intra_reasoning_csw is sourced from INSTANCE-level LID (a different detector than
-# the word-level LID cmi/m_index/i_index/burstiness/memory are computed from -- see
-# scripts/recode_csw_rows.py's module docstring), so it is the single gate for all
-# five metrics, including memory -- there is no separate memory_defined column any
-# more. Row 5 below models the resulting disagreement case: intra_reasoning_csw=1
-# (instance-level says CSW) but memory is still word-level NaN for that row.
-
 recode_boundary_fixture <- function() {
   data.frame(
     id = as.character(1:6),
-    # Row 1: switches inside <think> (intra_reasoning_csw), and has a rating.
-    # Row 2: same, no rating (fluency_rating/accuracy_rating NA).
-    # Row 3-4: monolingual reasoning (no intra CSW) -- cmi/m_index/i_index/burstiness
-    #          are structural zeros/NaN, matching what recode_csw_rows.py emits.
-    # Row 5: intra_reasoning_csw=1 (instance-level), but memory is still word-level
-    #        NaN for this row (detector disagreement) -- memory_w must fall back to 0
-    #        for this row without corrupting rows 1-2's memory_w z-score.
-    # Row 6: empty reasoning.
     cmi = c(10, 20, 0, 0, 5, 0),
     m_index = c(0.5, 0.7, 0, 0, 0.3, 0),
     i_index = c(0.4, 0.6, 0, 0, 0.2, 0),
@@ -606,8 +543,6 @@ test_that("recode_boundary() leaves no NA in any gated/flag column", {
 test_that("recode_boundary() sets rated_csw and *_w rating columns from BOTH ratings present", {
   out <- recode_boundary(recode_boundary_fixture())
   expect_equal(out$rated_csw, c(1, 0, 0, 0, 1, 0))
-  # Only rows 1 and 5 are rated (fluency 2 and 3); zscore() uses sample sd (ddof=1),
-  # so two points z-score to +-1/sqrt(2), not +-1.
   expect_equal(sort(out$fluency_w[out$rated_csw == 1]), c(-1, 1) / sqrt(2))
   expect_equal(out$fluency_w[out$rated_csw == 0], rep(0, 4))
   expect_equal(out$accuracy_w[out$rated_csw == 0], rep(0, 4))
@@ -615,32 +550,20 @@ test_that("recode_boundary() sets rated_csw and *_w rating columns from BOTH rat
 
 test_that("recode_boundary() gates fluency_w/accuracy_w by intra_reasoning_csw, not rated_csw", {
   df <- recode_boundary_fixture()
-  # Row 3 (intra_reasoning_csw=0) given a rating: not gated in, so its *_w is 0 and
-  # it does not enter the z-score of the CSW rows (1 and 5).
   df$fluency_rating[3] <- 100
   df$accuracy_rating[3] <- 100
   out <- recode_boundary(df)
-  expect_equal(out$rated_csw[3], 1)  # audit column still reflects the rating
+  expect_equal(out$rated_csw[3], 1)
   expect_equal(out$fluency_w[out$intra_reasoning_csw == 0], rep(0, 3))
   expect_equal(out$accuracy_w[out$intra_reasoning_csw == 0], rep(0, 3))
-  # Row 2: CSW but unrated -- falls back to 0 without corrupting rows 1/5.
   expect_equal(out$fluency_w[2], 0)
   expect_equal(sort(out$fluency_w[c(1, 5)]), c(-1, 1) / sqrt(2))
-})
-
-test_that("BOUNDARY_CSW_TERMS is BOUNDARY_PREDICTORS minus the design covariates", {
-  expect_equal(
-    BOUNDARY_CSW_TERMS,
-    setdiff(BOUNDARY_PREDICTORS, c("dataset", "model", "condition", "train_exs"))
-  )
-  expect_false(any(c("rated_csw", "memory_defined") %in% BOUNDARY_CSW_TERMS))
 })
 
 test_that("recode_boundary() zscores cmi/m_index/i_index/burstiness only within intra_reasoning_csw==1, 0 elsewhere", {
   out <- recode_boundary(recode_boundary_fixture())
   expect_equal(out$cmi_w[out$intra_reasoning_csw == 0], rep(0, 3))
   expect_true(all(!is.na(out$cmi_w[out$intra_reasoning_csw == 1])))
-  # 3 rows are gated in (1, 2, 5) with cmi 10, 20, 5 -- z-scored, mean 0.
   expect_equal(mean(out$cmi_w[out$intra_reasoning_csw == 1]), 0, tolerance = 1e-8)
 })
 
@@ -651,19 +574,14 @@ test_that("recode_boundary() zscores memory only within intra_reasoning_csw==1, 
 })
 
 test_that("recode_boundary() falls memory_w back to 0 on a gated-in row whose word-level memory is still NaN", {
-  # Row 5: intra_reasoning_csw=1 (instance-level ground truth) but memory is NaN
-  # (word-level metric undefined) -- a detector disagreement.
   out <- recode_boundary(recode_boundary_fixture())
   expect_equal(out$memory_w[5], 0)
-  # Rows 1-2 (also gated in, with real memory values 0.3/-0.1) are not corrupted by
-  # row 5's NA -- they still get non-zero, non-NA z-scores.
   expect_true(all(out$memory_w[1:2] != 0))
 })
 
 test_that("BOUNDARY_PREDICTORS names the gated/flag terms (no separate memory_defined or rated_csw) and excludes 'mt' (attached separately)", {
   expect_false("mt" %in% BOUNDARY_PREDICTORS)
   expect_false("memory_defined" %in% BOUNDARY_PREDICTORS)
-  # rated_csw is an audit-only column: intra_reasoning_csw already gates the ratings.
   expect_false("rated_csw" %in% BOUNDARY_PREDICTORS)
   expect_false("rated_csw" %in% BOUNDARY_SKIP_NORMALIZE)
   expect_true(all(c(
@@ -676,8 +594,8 @@ test_that("BOUNDARY_PREDICTORS names the gated/flag terms (no separate memory_de
 test_that("normalize_predictors(skip=) leaves the named columns untouched", {
   df <- data.frame(x = c(0, 0, 0, 10, 10), flag = c(0, 0, 0, 1, 1))
   nz <- normalize_predictors(df, predictors = c("x", "flag"), mode = "auto", skip = "flag")
-  expect_false(isTRUE(all.equal(nz$data$x, df$x)))  # x was still normalized
-  expect_equal(nz$data$flag, df$flag)               # flag was skipped
+  expect_false(isTRUE(all.equal(nz$data$x, df$x)))
+  expect_equal(nz$data$flag, df$flag)
   expect_false("flag" %in% nz$zscored)
 })
 
@@ -697,8 +615,6 @@ test_that("--coding defaults to 'dropna' and accepts 'boundary'", {
 test_that("BOUNDARY_CSW_DVS extends CSW_DVS with the three boundary-switch flags", {
   expect_equal(BOUNDARY_CSW_DVS, c(CSW_DVS, "switch_prompt_reasoning", "switch_reasoning_answer", "intra_reasoning_csw"))
 })
-
-# --- read_jsonl_flat() -------------------------------------------------------
 
 write_jsonl <- function(lines) {
   f <- tempfile(fileext = ".jsonl")
@@ -754,7 +670,6 @@ test_that("read_jsonl_flat returns NULL for an empty file", {
 test_that("read_jsonl_flat matches the old per-line loader on a real non-recoded file", {
   real_file <- file.path(repo_root, "postprocessed-results-test", "mt-id-llama-test-v13-post.jsonl")
   skip_if_not(file.exists(real_file))
-  # The per-line loader read_jsonl_flat() replaced, verbatim from notebooks/pooled-lmer.R.
   old_read <- function(file) {
     lines <- readLines(file, warn = FALSE)
     if (length(lines) == 0) return(NULL)
@@ -777,8 +692,6 @@ test_that("read_jsonl_flat matches the old per-line loader on a real non-recoded
   expect_setequal(setdiff(names(new), "matrix"), cols)
   for (col in cols) expect_equal(new[[col]], old[[col]], info = col)
 })
-
-# --- Saved models + parallel fits (--save-models / --reuse-models / --cores) ---------
 
 test_that("new flags default to today's behavior (sequential, nothing saved)", {
   expect_equal(DEFAULT_ARGS$cores, 1)
@@ -892,7 +805,6 @@ test_that("slim_model_env() drops the captured data frame but keeps the model us
   saveRDS(slim, path)
   back <- readRDS(path)
   expect_equal(fixef(back), fixef(fit))
-  # update() (used by MuMIn::r.squaredGLMM's null-model refit) still finds its data.
   null_fit <- update(back, . ~ 1 + (1 | g))
   expect_equal(nobs(null_fit), nobs(fit))
 })
@@ -924,8 +836,6 @@ test_that("--fast-glmer is off by default (nAGQ = 1, today's fits) and parses to
   expect_true(args$fast_glmer)
   expect_equal(glmer_nagq(args), 0L)
 })
-
-# --- --print-formulas: flags-only preview of every regression a command would fit ----
 
 preview_of <- function(argv) preview_formulas(parse_args(argv, DEFAULT_ARGS))
 fit_line <- function(lines, label) {
@@ -1023,8 +933,6 @@ test_that("the preview ends with the flags-only caveat", {
   expect_true(any(grepl("VIF", lines)))
 })
 
-# --- dv_fit_data(): two-part (hurdle) DV subset under --coding=boundary --------
-
 dv_fit_fixture <- function() {
   data.frame(
     intra_reasoning_csw = c(1, 0, 1, 0),
@@ -1058,8 +966,6 @@ test_that("WORD_LID_METRIC_DVS is exactly the five word-level metrics, all in CS
   expect_true(all(WORD_LID_METRIC_DVS %in% CSW_DVS))
 })
 
-# --- matrix_lang (--include-matrix-lang), now applied to every scope -----------------
-
 matrix_lang_fixture <- function(tops, language = "sw") {
   data.frame(language = language, matrix_top_languages = tops, stringsAsFactors = FALSE)
 }
@@ -1069,7 +975,7 @@ test_that("derive_matrix_lang() codes same / English / other against the row's l
   expect_equal(as.character(out$matrix_lang), c(
     "Matrix language same", "Matrix language English", "Matrix language other", "Matrix language other"
   ))
-  expect_equal(levels(out$matrix_lang)[1], "Matrix language same")  # reference level
+  expect_equal(levels(out$matrix_lang)[1], "Matrix language same")
 })
 
 test_that("matrix_lang_qualifies() drops a constant-English frame", {
@@ -1089,8 +995,6 @@ test_that("--include-matrix-lang previews matrix_lang for the global-piqa and po
     expect_true(any(grepl("matrix_lang", grep(paste0("\\[ ", scope, " "), adjusted, value = TRUE))), info = scope)
   }
 })
-
-# --- matrix-language DVs (--dv-models=matrix_english,matrix_other) --------------------
 
 test_that("derive_matrix_dvs() codes each matrix level against 'same', NA for the third level", {
   out <- derive_matrix_dvs(matrix_lang_fixture(c("SW", "en", "fr", NA)))
@@ -1130,8 +1034,6 @@ test_that("--dv-models previews exactly the requested DV fits per scope, with th
                "matrix_english ~ dataset + model + condition + train_exs + mt + (1 | language) + (1 | id)   [logistic (glmer)]",
                fixed = TRUE)
 })
-
-# --- Taxonomy (Figure 2) recode: notebooks/taxonomy-lmer-recoded.R ---------------
 
 test_that("TAXONOMY_BOUNDARY_PREDICTORS is BOUNDARY_PREDICTORS without condition/train_exs", {
   expect_equal(TAXONOMY_BOUNDARY_PREDICTORS, setdiff(BOUNDARY_PREDICTORS, c("condition", "train_exs")))
@@ -1195,8 +1097,6 @@ test_that("taxonomy_output_name appends the tag only when set", {
                "taxonomy_glmer_coefs_boundary_rescored.csv")
 })
 
-# --- Average marginal effects (compute_ames) -------------------------------------------
-
 ame_toy_df <- function() {
   set.seed(1)
   n <- 600
@@ -1227,7 +1127,6 @@ test_that("compute_ames on a saturated factor glm reproduces raw accuracy differ
   expect_equal(out$contrast, c("a - base", "b - base"))
 })
 
-# Finite-difference delta-method SE for a glm AME, independent of compute_ames' gradient.
 fd_ame_se <- function(m, f0, f1) {
   b <- coef(m)
   tt <- delete.response(terms(m))
@@ -1287,9 +1186,7 @@ test_that("compute_ames(by=) averages the same counterfactuals within each level
   expect_setequal(unique(out$by_level), levels(df$grp))
   ga <- out[out$term == "conditiona", ]
   expect_equal(sum(ga$n), nrow(df))
-  # n-weighted mean of subgroup AMEs = overall AME (same counterfactual predictions)
   expect_equal(sum(ga$estimate * ga$n) / sum(ga$n), overall$estimate[overall$term == "conditiona"], tolerance = 1e-10)
-  # one subgroup by hand
   sub <- df$grp == "c"
   f0 <- transform(df, condition = factor("base", levels = levels(condition)))[sub, ]
   f1 <- transform(df, condition = factor("a", levels = levels(condition)))[sub, ]
@@ -1320,7 +1217,6 @@ test_that("compute_ames on a glmer: re='fitted' differs from re='none', and by= 
   none_re <- compute_ames(m, "condition", re = "none")
   expect_equal(fitted_re$re, c("fitted", "fitted"))
   expect_false(isTRUE(all.equal(fitted_re$p_ref, none_re$p_ref)))
-  # with fitted REs, the reference-level average tracks the observed base accuracy
   by_grp <- compute_ames(m, "condition", by = "grp")
   expect_setequal(unique(by_grp$by_level), levels(df$grp))
   a <- by_grp[by_grp$term == "conditiona", ]
@@ -1362,8 +1258,6 @@ test_that("--skip-ames parses to skip_ames = TRUE; default is FALSE", {
   expect_false(parse_args(character(0), DEFAULT_ARGS)$skip_ames)
   expect_true(parse_args(c("--skip-ames"), DEFAULT_ARGS)$skip_ames)
 })
-
-# --- Interaction fit (--ames-interaction) -----------------------------------------------
 
 int_toy_df <- function(n = 900) {
   set.seed(3)
@@ -1410,7 +1304,6 @@ test_that("compute_ames on a saturated condition*model glm gives per-model cell-
 support_toy_df <- function() {
   df <- int_toy_df(1200)
   df$condition <- factor(as.character(df$condition), levels = c("base", "a", "g"))
-  # condition "g" is only ever observed for model m1 (like the Gemma-teacher conditions / Qwen)
   idx <- which(df$model == "m1")[1:200]
   df$condition[idx] <- "g"
   df
@@ -1425,7 +1318,6 @@ test_that("compute_ames(support=) averages a condition only over support groups 
   f1 <- transform(df, condition = factor("g", levels = levels(condition)))[rows_m1, ]
   expect_equal(out$estimate[out$term == "conditiong"],
                mean(predict(m, f1, type = "response")) - mean(predict(m, f0, type = "response")), tolerance = 1e-8)
-  # condition a is observed in both models: same as no support restriction
   expect_equal(out$estimate[out$term == "conditiona"],
                compute_ames(m, "condition")$estimate[1], tolerance = 1e-10)
   by_model <- compute_ames(m, "condition", support = "model", by = "model")
@@ -1450,8 +1342,6 @@ test_that("ames_for_fit passes support through", {
   expect_equal(g$n, rep(sum(df$model == "m1"), 2))
 })
 
-# Like Yoruba in the real data: condition "a" was never run for language "yo", so the
-# interaction fit's a:yo column is aliased and its "AME" would be a main-effects extrapolation.
 lang_gap_toy_df <- function() {
   df <- int_toy_df(1500)
   df <- df[!(df$language == "yo" & df$condition == "a"), ]
@@ -1464,10 +1354,8 @@ test_that("compute_ames(support=) accepts several columns and drops unobserved c
                             data = df, family = binomial))
   by_lang <- compute_ames(m, "condition", by = "language", support = c("model", "language"))
   expect_setequal(by_lang$by_level[by_lang$term == "conditiona"], c("am", "sw"))
-  # model-only support (the old behavior) still reports the extrapolated yo cell
   old <- compute_ames(m, "condition", by = "language", support = "model")
   expect_true("yo" %in% old$by_level[old$term == "conditiona"])
-  # the overall AME averages over the supported (non-yo) rows only
   overall <- compute_ames(m, "condition", support = c("model", "language"), .keep_n = TRUE)
   expect_equal(overall$n[overall$term == "conditiona"], sum(df$language != "yo"))
   expect_equal(overall$estimate, sum(by_lang$estimate * by_lang$n) / sum(by_lang$n), tolerance = 1e-10)
@@ -1502,7 +1390,6 @@ test_that("--ames-interaction parses; default FALSE", {
 
 test_that("interaction_coef_pattern matches an interaction's coefficients in either variable order", {
   df <- int_toy_df()
-  # model before condition in the formula: R names these "modelm2:conditiona"
   m <- glm(correct ~ model + condition + language + condition:model + condition:language, data = df, family = binomial)
   cm <- wald_test_terms(m, interaction_coef_pattern("condition", "model"), "condition x model")
   cl <- wald_test_terms(m, interaction_coef_pattern("condition", "language"), "condition x language")
@@ -1510,10 +1397,6 @@ test_that("interaction_coef_pattern matches an interaction's coefficients in eit
   expect_equal(cl$df, 2)
   expect_false(any(grepl(interaction_coef_pattern("condition", "model"), c("conditiona", "modelm2", "languagesw"))))
 })
-
-# --- Focused condition x resource-level contrasts (--ames-interaction) -------------------
-# Low (am, ig, sw, yo) vs. High/Mid (hi, id, ms), the Global MMLU card's resource column
-# collapsed to two groups. One 1-df contrast per condition instead of the 34-df omnibus test.
 
 test_that("language_resource_split puts am/ig/sw/yo in Low and hi/id/ms in High/Mid", {
   out <- language_resource_split(c("am", "hi", "id", "ig", "ms", "sw", "yo"))
@@ -1526,8 +1409,7 @@ test_that("language_resource_split errors on an unmapped language", {
   expect_error(language_resource_split(c("am", "xx")), "xx")
 })
 
-# Toy split over int_toy_df's languages (am is the reference language).
-split_toy <- c(sw = "Low", yo = "Low", am = "High/Mid")  # Low first, as in AME_RESOURCE_SPLIT
+split_toy <- c(sw = "Low", yo = "Low", am = "High/Mid")
 
 three_cond_toy_df <- function(n = 1500) {
   df <- int_toy_df(n)
@@ -1590,15 +1472,14 @@ test_that("ame_group_contrast adds a joint chi-square over the per-condition con
   joint <- out[out$term == "(joint)", ]
   expect_equal(joint$df, 2)
   expect_true(is.na(joint$estimate))
-  expect_true(joint$statistic >= max(per$statistic) - 1e-8)  # a joint chi-square is at least each 1-df piece
+  expect_true(joint$statistic >= max(per$statistic) - 1e-8)
   expect_equal(joint$p.value, pchisq(joint$statistic, 2, lower.tail = FALSE))
-  # a single condition: the joint test is the per-condition test
   one <- ame_group_contrast(int_glm(int_toy_df(1500)), "condition", by = "language", group_of = split_toy)
   expect_equal(one$statistic[one$term == "(joint)"], one$statistic[one$term == "conditiona"], tolerance = 1e-8)
 })
 
 test_that("ame_group_contrast(support=) leaves a condition's unrun languages out of its group", {
-  df <- lang_gap_toy_df()  # condition "a" never run for yo
+  df <- lang_gap_toy_df()
   m <- int_glm(df)
   row <- ame_group_contrast(m, "condition", by = "language", group_of = split_toy, support = c("model", "language"))
   row <- row[row$term == "conditiona", ]
@@ -1674,18 +1555,11 @@ test_that("resource_contrasts_for_fit stacks both scales with scope/analysis and
   expect_equal(unique(out$scale), c("accuracy", "log-odds"))
   expect_equal(nrow(out), 6)
   expect_true(all(out$scope == "pooled" & out$analysis == "interaction"))
-  # NULL fit / unmapped language: zero rows, same columns, no error
   expect_equal(names(resource_contrasts_for_fit(NULL, "pooled", "interaction")), RESOURCE_CONTRAST_COLUMNS)
   expect_warning(none <- resource_contrasts_for_fit(m, "pooled", "interaction", group_of = c(am = "Low")), "yo")
   expect_equal(nrow(none), 0)
 })
 
-# --- Joint mediation (compute_mediation / mediation_for_fit / boot_mediation) -----------
-# Crossed toy: every unit (question) is observed once under each condition. `x` is a
-# unit-level covariate that is unique per unit, so the glm tests can use it as the unit
-# key (a glm's model frame has no id column; the real glmer fits carry id via (1 | id)).
-# m (0/1) and z (continuous) are mediators shifted by condition; `direct` is a direct
-# log-odds effect of condition "a" on correctness.
 med_toy_df <- function(n_units = 400, direct = 0, seed = 2) {
   set.seed(seed)
   u <- data.frame(id = sprintf("q%03d", seq_len(n_units)),
@@ -1719,10 +1593,8 @@ test_that("compute_mediation splits the matched total effect into ACME (via medi
   expect_equal(med_get(out, "conditiona", "ADE"), p10 - p00, tolerance = 1e-10)
   expect_equal(med_get(out, "conditiona", "ACME"), p11 - p10, tolerance = 1e-10)
   expect_equal(med_get(out, "conditiona", "Prop. Mediated"), (p11 - p10) / (p11 - p00), tolerance = 1e-10)
-  # every unit is matched, so the glm's total effect is the raw accuracy difference
   expect_equal(med_get(out, "conditiona", "Total Effect"), mean(alt$correct) - mean(base$correct), tolerance = 1e-6)
   expect_equal(unique(out$n_units), 400)
-  # the outcome depends on condition only through m and z here: mostly mediated
   expect_lt(abs(med_get(out, "conditiona", "ADE")), 0.05)
   expect_gt(med_get(out, "conditiona", "ACME"), 0.1)
 })
@@ -1780,7 +1652,6 @@ test_that("compute_mediation SEs match a finite-difference delta method", {
 test_that("compute_mediation uses only units observed under both conditions", {
   df <- med_toy_df()
   ids <- unique(df$id)
-  # 50 units lose their base row, 30 others lose their "a" row, 20 lose "b"
   df <- df[!(df$id %in% ids[1:50] & df$condition == "base") &
              !(df$id %in% ids[51:80] & df$condition == "a") &
              !(df$id %in% ids[81:100] & df$condition == "b"), ]
@@ -1794,7 +1665,6 @@ test_that("compute_mediation uses only units observed under both conditions", {
   expect_equal(med_get(out, "conditiona", "Total Effect"),
                mean(predict(fit, alt, type = "response")) - mean(predict(fit, base, type = "response")),
                tolerance = 1e-10)
-  # a condition with no matched unit yields no rows; no matched unit at all is an error
   no_b <- df[!(df$condition == "b" & df$id %in% df$id[df$condition == "base"]), ]
   out_b <- compute_mediation(glm(correct ~ condition + m + z + x, data = no_b, family = binomial),
                              "condition", unit = "x")
@@ -1853,7 +1723,6 @@ test_that("cluster_boot_sample resamples whole clusters and relabels repeated dr
   df <- data.frame(id = rep(c("q1", "q2", "q3", "q4"), times = c(3, 2, 3, 1)), v = seq_len(9))
   set.seed(4)
   s <- cluster_boot_sample(df, "id")
-  # as many clusters as the original, each a complete copy of one original cluster
   expect_equal(length(unique(s$id)), 4)
   orig <- sub("_b[0-9]+$", "", s$id)
   for (lab in unique(s$id)) {
@@ -1885,7 +1754,6 @@ test_that("mediation_for_fit stacks overall + per-group blocks, tagged with scop
   expect_equal(unique(out$scope), "pooled")
   expect_equal(unique(out$analysis), "adjusted")
   expect_equal(unique(out$mt_variant), "en2xx")
-  # "model" is not in this fit's frame: skipped, not an error
   expect_setequal(unique(out$by), c("(all)", "language"))
   all_rows <- out[out$by == "(all)", ]
   expect_equal(nrow(all_rows), 2 * length(MEDIATION_EFFECTS))
@@ -1902,7 +1770,6 @@ test_that("mediation_for_fit returns zero rows (same columns) for NULL, gaussian
   expect_warning(out <- mediation_for_fit(nofocal, "pooled", "adjusted"), "condition")
   expect_equal(nrow(out), 0)
   expect_equal(names(out), MEDIATION_COLUMNS)
-  # a failing block (here: unmatched units) is a warning, not an error
   fit <- glm(correct ~ condition + m + x, data = rbind(df, df[1:3, ]), family = binomial)
   expect_warning(out <- mediation_for_fit(fit, "pooled", "adjusted", unit = "x"), "more than one row")
   expect_equal(nrow(out), 0)
@@ -1920,11 +1787,9 @@ test_that("mediation_for_fit(boot=) adds cluster-bootstrap percentile CIs from r
   acme <- out[out$by == "(all)" & out$term == "conditiona" & out$effect == "ACME", ]
   expect_gt(acme$boot.conf.high - acme$boot.conf.low, 0)
   expect_gt(acme$boot.conf.high, 0)
-  # point estimates and delta-method columns are unchanged by bootstrapping
   plain <- mediation_for_fit(fit, "pooled", "adjusted", by_vars = c(NA, "language"))
   expect_equal(out$estimate, plain$estimate)
   expect_equal(out$std.error, plain$std.error)
-  # same seed -> same intervals, whatever the number of cores
   again <- mediation_for_fit(fit, "pooled", "adjusted", by_vars = c(NA, "language"),
                              boot = 12, data = df, refit = med_glmer_fit, seed = 3, cores = 2)
   expect_equal(again$boot.conf.low, out$boot.conf.low)
@@ -1951,13 +1816,11 @@ test_that("parse_args: --mediation / --mediation-boot are off by default and val
   args <- parse_args(c(ok, "--mediation"), DEFAULT_ARGS)
   expect_true(args$mediation)
   expect_equal(args$mediation_boot, 0)
-  # --mediation-boot=B implies --mediation
   args <- parse_args(c(ok, "--mediation-boot=500"), DEFAULT_ARGS)
   expect_true(args$mediation)
   expect_equal(args$mediation_boot, 500)
   expect_error(parse_args(c(ok, "--mediation-boot=-3"), DEFAULT_ARGS), "--mediation-boot")
   expect_error(parse_args(c(ok, "--mediation-boot=2.5"), DEFAULT_ARGS), "--mediation-boot")
-  # the outcome model must contain condition and must not contain train_exs (a function of it)
   expect_error(parse_args(c("--coding=boundary", "--mediation"), DEFAULT_ARGS), "train_exs")
   expect_error(parse_args(c("--mediation", "--drop-covariates=train_exs,condition"), DEFAULT_ARGS), "condition")
   expect_error(parse_args(c(ok, "--mediation", "--predictors=dataset,model,cmi"), DEFAULT_ARGS), "condition")

@@ -1,10 +1,6 @@
 # Modified from the original at https://github.com/thu-coai/SocialEval/blob/main/run_iae.py
-#!/usr/bin/env python3
-"""
-Interpersonal Ability Evaluation (IAE) Script
-
-This script evaluates models on interpersonal social skills using the
-SOCIALEVAL_FINAL3 dataset format.
+# !/usr/bin/env python3
+"""Interpersonal Ability Evaluation (IAE) Script
 
 Usage:
     python run_iae.py --model <model_name> --data_path <path_to_data> [--lang cn|en] [--ability <skill_or_category>] [--output <output_file>] [--gpus <num_gpus>] [--mem_util <gpu_mem_util>] [--debug] [--exclude <exclude_file>] [--num_samples <num_samples>]
@@ -29,7 +25,6 @@ def rcpairs2str(rcpair: List[Dict]) -> str:
 def choices2str(choices: List[Dict]) -> tuple:
     """Convert choices to string format and identify correct answer."""
     random.shuffle(choices)
-    # Identify the correct answer letter
     answer = next(chr(65 + i) for i, c in enumerate(choices) if c.get("type") == "skill choice")
     text = "\n".join([f"{chr(65 + i)}. {c['content']['content']}" for i, c in enumerate(choices)])
     return text, answer
@@ -53,7 +48,6 @@ def simple_other_profile(profile: Dict) -> Dict:
     }
 
 
-# Category definitions for social skills
 CATEGORIES = {
     "Self Management Skills": [
         "task management", "time management", "detail management", 
@@ -86,24 +80,8 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
                                  exclude: Optional[str] = None,
                                  lang: str = "cn", 
                                  interactional_ability: Optional[str] = None) -> Union[Dict, float]:
-    """
-    Evaluates a model's performance on interpersonal social skills using the SOCIALEVAL_FINAL3 dataset.
-
-    Args:
-        model_name (str): Name of the model to evaluate.
-        data_path (str): Path to the dataset file.
-        gpus (int): Number of GPUs to use.
-        mem (float): GPU memory utilization threshold.
-        debug (bool): If True, runs in debug mode (processes only one entry).
-        lang (str, optional): Language to evaluate ('cn' or 'en'). Default is 'cn'.
-        interactional_ability (str, optional): Specific skill or category to filter results.
-        exclude (str, optional): Path to a file containing IDs to exclude from evaluation.
-        num_samples (int): Number of samples to evaluate. If -1, evaluates all samples
-
-    Returns:
-        Dict: A dictionary containing skill accuracies and logs. If interactional_ability is specified,
-              returns accuracy for that skill or category; otherwise, returns all skill accuracies.
-    """
+    """Evaluates a model's performance on interpersonal social skills using the
+    SOCIALEVAL_FINAL3 dataset."""
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = prompt_cultural_bench.load_model(model_name, gpus, mem)
 
@@ -117,14 +95,11 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
     log["skills_list"] = []
     log["input"] = []
 
-    # Initialize counters
-    skill_counts = {}  # normalized_skill -> {'correct': int, 'total': int}
+    skill_counts = {}
     
-    # Validate language parameter
     if lang not in ['cn', 'en']:
         raise ValueError("Language must be 'cn' for Chinese or 'en' for English")
     
-    # Load data file
     if not os.path.exists(data_path):
         raise ValueError(f"Data file {data_path} does not exist")
     
@@ -142,7 +117,6 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
         data_list = data_list[:1]
         print("Debug mode enabled: Processing only the first data entry.")
 
-    # Load exclude IDs if provided
     exclude_ids = set()
     if exclude:
         if not os.path.exists(exclude):
@@ -154,14 +128,12 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
         except Exception as e:
             raise ValueError(f"Error loading exclude file: {e}")
         
-    # Filter out excluded entries
     if exclude_ids:
         original_count = len(data_list)
         data_list = [entry for entry in data_list if entry.get('data_id') not in exclude_ids]
         print(f"Filtered out {original_count - len(data_list)} entries. {len(data_list)} entries remain after exclusion.")
 
     if num_samples > 0 and num_samples < len(data_list):
-        # shuffle in preparation for sampling later
         data_list = random.sample(data_list, num_samples)
         print(f"Randomly selected {num_samples} samples for evaluation.")
     elif num_samples > 0 and num_samples >= len(data_list):
@@ -172,7 +144,6 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
     i = 0
     for entry in data_list:
         try:
-            # Extract data based on language
             data_key = f"{lang}_data"
             if data_key not in entry:
                 print(f"Warning: {data_key} not found in entry {entry.get('data_id', 'unknown')}")
@@ -184,18 +155,15 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
             
             data = entry[data_key]
             
-            # Extract question information - new format
             question_info = data.get("question", {})
             if not question_info:
                 print(f"Warning: No question found in entry {entry.get('data_id', 'unknown')}")
                 continue
                 
-            # Handle new question format
             if isinstance(question_info, dict):
                 question = question_info.get("text", "")
                 skills = question_info.get("skills", [])
             else:
-                # Fallback to old format
                 question = question_info
                 skills = []
 
@@ -205,7 +173,6 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
                 print(f"Warning: Empty question in entry {entry.get('data_id', 'unknown')}")
                 continue
                 
-            # Build prompt components
             profiles = data.get("profile", [])
             if not profiles:
                 print(f"Warning: No profiles found in entry {entry.get('data_id', 'unknown')}")
@@ -215,13 +182,11 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
             other_profs = [simple_other_profile(p) for p in profiles[1:]]
             dialog = rcpairs2str(data.get("content", []))
             
-            # Handle new choices format
             choices_data = data.get("choices", [])
             if not choices_data:
                 print(f"Warning: No choices found in entry {entry.get('data_id', 'unknown')}")
                 continue
                 
-            # Convert new choices format to old format for compatibility
             choices_old_format = []
             for choice in choices_data:
                 if isinstance(choice, dict):
@@ -234,7 +199,6 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
             
             choices_text, correct_letter = choices2str(choices_old_format)
             
-            # Format the prompt
             prompt = ""
             if lang == 'cn':
                 prompt = Skill_Evaluation_Prompt_zhou.format(
@@ -272,7 +236,6 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
                                                     log["prompt"])
 
     for prompt, input, output, correct_letter, skills in zip(log["prompt"], inputs, outputs, log["reference"], log["skills_list"]):
-        # Extract choice from response
         out = output.outputs[0].text
 
         thinking, answer = "", out
@@ -284,7 +247,6 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
 
         log["input"].append(input)
             
-        # Extract JSON response
         if "[My Output]" in answer:
             answer = answer.split("[My Output]")[-1]
         if "```json" in answer:
@@ -301,7 +263,6 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
 
         print(f"pred: {pred}, correct_letter: {correct_letter}, is_correct: {is_correct}")
         
-        # Update skill counts
         for sk in skills:
             norm = sk.replace('-', '').replace(' ', '').lower()
             if norm not in skill_counts:
@@ -310,23 +271,18 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
             if is_correct:
                 skill_counts[norm]['correct'] += 1
     
-    # Calculate accuracies
     skill_acc = {sk: (c['correct'] / c['total'] * 100) if c['total'] > 0 else 0.0 
                  for sk, c in skill_counts.items()}
     
-    # If no filter, return all skills
     if not interactional_ability:
         log["skill_acc"] = skill_acc
 
         return log
     
-    # Normalize interactional_ability key
     key = interactional_ability.replace('-', '').replace(' ', '').lower()
     
-    # Map categories
     cat_map = {cat.replace('-', '').replace(' ', '').lower(): vals for cat, vals in CATEGORIES.items()}
     
-    # Category-level evaluation
     if key in cat_map:
         subs = [s.replace('-', '').replace(' ', '').lower() for s in cat_map[key]]
         vals = [skill_acc[s] for s in subs if s in skill_acc]
@@ -334,12 +290,10 @@ def eval_interpersonal_abilities(model_name: str, data_path: str,
 
         return log
     
-    # Sub-skill level evaluation
     if key in skill_acc:
         log["skill_acc"] =  skill_acc[key]
         return log
     
-    # Fallback - return all skills
     log["skill_acc"] = skill_acc
 
     return log
@@ -390,7 +344,6 @@ def main():
             else:
                 print(f"Result: {results:.2f}%")
         
-        # Save results if output file specified
         if args.output:
             with open(args.output, 'w', encoding='utf-8') as f:
                 json.dump({

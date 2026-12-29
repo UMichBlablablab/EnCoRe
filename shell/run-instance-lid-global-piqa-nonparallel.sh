@@ -1,6 +1,6 @@
 #!/bin/bash
 # Submit every Global PIQA Nonparallel instance-lid leaf script under
-# shell/output-analysis/global-piqa-nonparallel/instance-lid/**/*.sh.
+# shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid/**/*.sh.
 #
 # Each leaf runs scripts/lid.py under vLLM and needs a GPU, so unlike the
 # compute-metrics launcher this submits via sbatch instead of running the
@@ -12,7 +12,7 @@
 #   -f, --filter PAT   Only submit scripts whose repo-relative path matches PAT
 #                       (substring match, e.g. -f am or -f 'hi/qwen3-8b')
 #   -r, --leaf-root DIR Submit the leaves under DIR instead of
-#                       shell/output-analysis/global-piqa-nonparallel/instance-lid
+#                       shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid
 #                       (relative paths are resolved against the repo root), e.g.
 #                       shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid.
 #   -s, --skip-existing Skip leaves whose 7 csw-outputs-global-piqa-nonparallel.jsonl
@@ -24,7 +24,7 @@
 # SKIP_EXISTING=1 in the environment is equivalent to --skip-existing.
 #
 # Each leaf script checks its own inputs and exits 1 if the matching
-# shell/compute-metrics/global-piqa-nonparallel/*/<lang>/<model>.sh scripts
+# shell/compute-metrics/global-piqa-nonparallel-translated-instructions/*/<lang>/<model>.sh scripts
 # haven't been run yet (their outputs feed the manifest here) -- as of this
 # writing, 38 of 150 are still missing, so several jobs are expected to fail
 # fast until those are backfilled.
@@ -37,7 +37,7 @@ set -uo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
-LEAF_ROOT="$REPO_ROOT/shell/output-analysis/global-piqa-nonparallel/instance-lid"
+LEAF_ROOT="$REPO_ROOT/shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid"
 
 FILTER=""
 DRY_RUN=${DRY_RUN:-0}
@@ -47,15 +47,10 @@ usage() {
     awk 'NR==1{next} /^#/{print; next} {exit}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
-# Echo the final gather_csw.py output paths a leaf writes -- one per
-# condition, the last artifacts the leaf produces. The suffix is left open so this
-# also matches the translated-instructions variant's csw-outputs-*-translated-instructions.jsonl.
 leaf_final_outputs() {
     sed -n 's/^[[:space:]]*"\(\/[^"]*csw-outputs-global-piqa-nonparallel[^"]*\.jsonl\)".*/\1/p' "$1"
 }
 
-# True when every final output the leaf writes exists and is non-empty. Leaves
-# don't `set -e`, so a leaf that died partway still has its earlier artifacts.
 leaf_is_complete() {
     local out found=0
     while IFS= read -r out; do

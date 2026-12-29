@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=phi-acc-am        # Job name                                                                               
+#SBATCH --job-name=phi-acc-am
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -92,7 +92,6 @@ python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/am/microsoft/Phi-4-reasoning/csw-ids.jsonl \
     shell/output-analysis/csw-acc/am/phi/accuracy-outputs-synthetic.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/am/microsoft/Phi-4-reasoning/accuracy-outputs-synthetic-csw-ids.jsonl
-
 
 end_time=$(date +%s)
 elapsed=$((end_time - start_time))

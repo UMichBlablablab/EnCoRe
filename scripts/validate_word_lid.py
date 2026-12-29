@@ -1,7 +1,5 @@
 # Usage: python scripts/validate_word_lid.py
-"""
-<MS>"tidak pernah bertemu dengannya"</MS>
-"""
+"""<MS>"tidak pernah bertemu dengannya"</MS>"""
 import fasttext
 from GlotScript import sp
 from huggingface_hub import hf_hub_download
@@ -34,7 +32,6 @@ def main():
     
     english_words = load_eng_dict()
     
-    # construct reference data
     df = pd.read_csv(DATA)
     accs = []
     instance_accs = []
@@ -102,13 +99,11 @@ def main():
                             print(f"Warning: Could not detect language for word: {word}")
                             detected_lid = "OTHER"
                             detected_lids.append(detected_lid)
-                        elif detected_lid.iso_code_639_1.name == "ZH": # need extra segmentation
+                        elif detected_lid.iso_code_639_1.name == "ZH":
                             zh_words = list(jieba.cut(word, cut_all=False))
                             
-                            # replace last word entry with zh_words
                             words = words[:-1] + zh_words
                             
-                            # expand detected_lid to match len(zh_words)
                             detected_lids.extend([detected_lid.iso_code_639_1.name] * len(zh_words))
                         else:
                             detected_lids.append(detected_lid.iso_code_639_1.name)
@@ -126,7 +121,6 @@ def main():
                             
                             zh_words = list(jieba.cut(word, cut_all=False))
                                 
-                            # replace last word entry with zh_words
                             words = words[:-1] + zh_words
                             
                             detected_lids.extend([lid] * len(zh_words))
@@ -149,12 +143,10 @@ def main():
                             
                             zh_words = list(jieba.cut(word, cut_all=False))
                                 
-                            # replace last word entry with zh_words
                             words = words[:-1] + zh_words
                             
                             detected_lids.extend([lid] * len(zh_words))
                         else:
-                            # strip non-alpha characters from edges of word and check if English
                             word = word.strip(".,!?\"'()[]{}<>")
                             if word.lower() in english_words:
                                 detected_lid = "EN"
@@ -175,7 +167,6 @@ def main():
             output_item["ref_lids"] = ref_lids
             output_item["detected_lids"] = detected_lids
             output_item["accuracy"] = accuracy
-            
             
             
             f_out.write(f"{output_item}\n")
@@ -213,7 +204,6 @@ def main():
     for lang, instance_accs in lang2instance_accs.items():
         print(f"  {lang}: {sum(instance_accs) / len(instance_accs):.4f}")
         
-    
     
 if __name__ == "__main__":
     main()

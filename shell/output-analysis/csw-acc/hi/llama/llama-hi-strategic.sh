@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=llama-acc-hi-strat        # Job name                                                                               
+#SBATCH --job-name=llama-acc-hi-strat
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=01:00:00                   # Max wall time
+#SBATCH --time=01:00:00
 
 #SBATCH --gres=gpu:A6000:2
 

@@ -1,4 +1,3 @@
-# prompt_cultural_bench.py
 # Reuses some code from https://github.com/Kwai-Klear/KlearReasoner/blob/main/benchmarks/inference.py
 import argparse
 from datasets import load_dataset
@@ -14,8 +13,8 @@ import tqdm
 from transformers import AutoTokenizer
 from vllm import LLM, SamplingParams
 
-CACHE_DIR = ""  # Set your Hugging Face home directory
-MODELS = ""  # Set your Hugging Face models directory
+CACHE_DIR = ""
+MODELS = ""
 PROMPTS = "data/MMLU subject translations - all.csv"
 
 CHAT_TEMPLATE = "{% if not add_generation_prompt is defined %}{% set add_generation_prompt = false %}{% endif %}{% set ns = namespace(is_first=false, is_tool=false, is_output_first=true, system_prompt='') %}{%- for message in messages %}{%- if message['role'] == 'system' %}{% set ns.system_prompt = message['content'] %}{%- endif %}{%- endfor %}{{ bos_token }}{{ ns.system_prompt }}{%- for message in messages %}{%- if message['role'] == 'user' %}{%- set ns.is_tool = false -%}{{'<｜User ｜>' + message['content']}}{%- endif %}{%- if message['role'] == 'assistant' and message['content'] is none %}{%- set ns.is_tool = false -%}{%- for tool in message['tool_calls'] %}{%- if not ns.is_first %}{{'<｜Assistant ｜><｜tool▁calls▁begin ｜><｜tool▁call▁begin ｜>' + tool['type'] + '<｜tool▁sep ｜>' + tool['function']['name'] + '\n' + '```json' + '\n' + tool['function']['arguments'] + '\n' + '```' + '<｜tool▁call▁end ｜>'}}{%- set ns.is_first = true -%}{%- else %}{{'\n' + '<｜tool▁call▁begin ｜>' + tool['type'] + '<｜tool▁sep ｜>' + tool['function']['name'] + '\n' + '```json' + '\n' + tool['function']['arguments'] + '\n' + '```' + '<｜tool▁call▁end ｜>'}}{{'<｜tool▁calls▁end ｜><｜end▁of▁sentence ｜>'}}{%- endif %}{%- endfor %}{%- endif %}{%- if message['role'] == 'assistant' and message['content'] is not none %}{%- if ns.is_tool %}{{'<｜tool▁outputs▁end ｜>' + message['content'] + '<｜end▁of▁sentence ｜>'}}{%- set ns.is_tool = false -%}{%- else %}{% set content = message['content'] %}{{'<｜Assistant ｜>' + content + '<｜end▁of▁sentence ｜>'}}{%- endif %}{%- endif %}{%- if message['role'] == 'tool' %}{%- set ns.is_tool = true -%}{%- if ns.is_output_first %}{{'<｜tool▁outputs▁begin ｜><｜tool▁output▁begin ｜>' + message['content'] + '<｜tool▁output▁end ｜>'}}{%- set ns.is_output_first = false %}{%- else %}{{'\n<｜tool▁output▁begin ｜>' + message['content'] + '<｜tool▁output▁end ｜>'}}{%- endif %}{%- endif %}{%- endfor -%}{% if ns.is_tool %}{{'<｜tool▁outputs▁end ｜>'}}{% endif %}{% if add_generation_prompt and not ns.is_tool %}{{'<｜Assistant ｜><think>\n'}}{% endif %}"
@@ -30,9 +29,8 @@ def get_response(model_str, model, tokenizer, inputs):
         raise ValueError("Model not supported: {}".format(model_str))
 
 def get_response_kimi(model, tokenizer, inputs):
-    """
-    See https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905 for default sampling parameters.
-    """
+    """See https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905 for default sampling
+    parameters."""
     max_tokens = 8192
     temperature = 0.6
 
@@ -52,24 +50,18 @@ def get_response_kimi(model, tokenizer, inputs):
 
         prompt = tokenizer.apply_chat_template(
                         conversation,
-                        tokenize=False,            # set to True if you want token IDs instead
+                        tokenize=False,
                     )
         
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/moonshotai/Kimi-K2-Instruct-0905/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params))
 
 def get_response_klear(model, tokenizer, inputs):
-    """
-    See https://huggingface.co/Kwai-Klear/Klear-Reasoner-8B-SFT and https://arxiv.org/pdf/2508.07629
-    for default sampling parameters.
-
-    "When we expand the inference budget to 64K and adopt the YaRN (Peng et al., 2024) method with a 
-    scaling factor of 2.5, Klear-Reasoner-8B achieves optimal performance"
-    """
+    """See https://huggingface.co/Kwai-Klear/Klear-Reasoner-8B-SFT and
+    https://arxiv.org/pdf/2508.07629 for default sampling parameters."""
     max_tokens = 65536
     temperature = 0.6
     top_p = 0.95
@@ -95,21 +87,17 @@ def get_response_klear(model, tokenizer, inputs):
 
         prompt = tokenizer.apply_chat_template(
                         conversation,
-                        tokenize=False,            # set to True if you want token IDs instead
+                        tokenize=False,
                     )
         
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params))
 
 def save_outputs(prompts, outputs, sample_ids, output_dir):
-    # https://docs.vllm.ai/en/latest/models/generative_models.html?h=llm.chat#llmchat
     for prompt, output, id, path in tqdm.tqdm(zip(prompts, outputs, sample_ids, output_dir), total=len(sample_ids), desc="Saving outputs"):
-        # save the output to a file
-        # use the sample_id as the filename
         txt = output.outputs[0].text
 
         if not os.path.exists(path):
@@ -156,9 +144,7 @@ def load_model(model, num_gpus, mem):
     return llm
 
 def construct_prompt(example, mode):
-    """
-    See paper appendix for original prompt: https://aclanthology.org/2025.acl-long.1247.pdf
-    """
+    """See paper appendix for original prompt: https://aclanthology.org/2025.acl-long.1247.pdf"""
     template = ""
     if mode == "easy":
         template = ("""To answer the following multiple-choice """
@@ -208,7 +194,6 @@ def main(output_dir, model_dir, num_samples, gpus, mem_util, mode, exclude):
             ds = ds.filter(lambda example: example["data_idx"] not in exclude_ids)
 
     if num_samples is not None and num_samples > 0:
-        # get random subset of the dataset
         random_indices = random.sample(range(len(ds)), num_samples)
         ds = ds.select(random_indices)
     else:
@@ -242,7 +227,6 @@ def main(output_dir, model_dir, num_samples, gpus, mem_util, mode, exclude):
     print("Generating responses")
     prompts, outputs = get_response(model_dir, llm, tokenizer, input_list)
 
-    # save outputs, including prompts
     save_outputs(prompts, outputs, sample_ids, file_prefixes)
 
 if __name__ == "__main__":
@@ -271,7 +255,7 @@ if __name__ == "__main__":
     os.environ["HF_HOME"] = CACHE_DIR
     os.environ["HF_DATASETS_CACHE"] = CACHE_DIR
 
-    os.environ["HF_TOKEN"] = ""  # Set your Hugging Face token
+    os.environ["HF_TOKEN"] = ""
 
     if os.environ["HF_TOKEN"] == "":
         print("HF_TOKEN is empty. Attempting to read from file 'hf_token.txt'")

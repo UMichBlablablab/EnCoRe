@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=qwen3-8b         # Job name                                                                               
+#SBATCH --job-name=qwen3-8b
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=96:00:00                   # Max wall time
+#SBATCH --time=96:00:00
 
 #SBATCH --gres=gpu:A6000:2
 start_time=$(date +%s)
@@ -11,18 +11,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
-
-# python scripts/evaluate_reasoning.py \
-#     --model_path Qwen/Qwen3-8B \
-#     --lora_path ${HF_HOME}/Qwen/Qwen3-8B/native-bridge-am-qwen3-8b-v13 \
-#     --data_path data/reasoning-eval/am \
-#     --temperature 0.6 \
-#     --top_p 0.95 \
-#     --max_new_tokens 16000 \
-#     --top_k 20 \
-#     --min_p 0 \
-#     --output_dir ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/am/Qwen/Qwen3-8B/reasoning-eval/v13 \
-#     --vllm
 
 python scripts/evaluate_reasoning.py \
     --model_path Qwen/Qwen3-8B \

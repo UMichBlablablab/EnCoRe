@@ -1,4 +1,5 @@
-# Usage: python evaluate_bbeh.py --model <model> --outdir <output_directory> --temperature <temperature> --top_p <top_p> --top_k <top_k> --max_tokens <max_tokens> --debug
+# Usage: python evaluate_bbeh.py --model <model> --outdir <output_directory> --temperature
+# <temperature> --top_p <top_p> --top_k <top_k> --max_tokens <max_tokens> --debug
 import argparse
 from huggingface_hub import hf_hub_download
 import json
@@ -7,11 +8,10 @@ import tqdm
 from vllm import LLM, SamplingParams
 from tokenizer_utils import load_tokenizer, vllm_tokenizer_kwargs, assert_llm_tokenizer_lossless
 
-CACHE_DIR = os.path.expandvars("${HF_HOME}")  # Set your Hugging Face home directory
+CACHE_DIR = os.path.expandvars("${HF_HOME}")
 
 DATA = "data/bbeh_data.json"
 
-# see appendix of original BBEH paper: https://arxiv.org/pdf/2502.19187
 SUFFIX = """Think step by step, and when you provide the final answer, please use the prefix "The answer is:" \
 without any modification, and provide the answer directly, with no formatting, no bolding, and \
 no markup. For instance: "The answer is: 42" or "The answer is: yes". If the question is multiple \
@@ -36,7 +36,6 @@ def make_prompt(question_txt):
 def load_model(model):
     num_gpus = len(os.environ["CUDA_VISIBLE_DEVICES"].split(","))
 
-    # https://docs.vllm.ai/en/latest/api/vllm/config.html#vllm.config.ModelConfig.max_model_len
     llm = LLM(model=model, download_dir=CACHE_DIR, tensor_parallel_size=num_gpus,
               **vllm_tokenizer_kwargs(model))
     assert_llm_tokenizer_lossless(llm)
@@ -75,19 +74,14 @@ def get_response(model_str, model, tokenizer, inputs, temperature, top_p, top_k,
     elif model_str == "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B":
         return get_response_deepseek_distill(model, tokenizer, inputs, temperature, top_p, top_k, min_p, max_new_tokens)
     elif model_str == "Qwen/Qwen3-30B-A3B-Thinking-2507":
-        # inputs are formatted identically to DeepSeek models
         return get_response_deepseek_distill(model, tokenizer, inputs, temperature, top_p, top_k, min_p, max_new_tokens)
     elif model_str == "ibm-granite/granite-4.0-h-tiny":
-        # inputs are formatted identically to DeepSeek models
         return get_response_deepseek_distill(model, tokenizer, inputs, temperature, top_p, top_k, min_p, max_new_tokens)
     elif model_str == "Qwen/Qwen3-8B":
-        # inputs are formatted identically to DeepSeek models
         return get_response_deepseek_distill(model, tokenizer, inputs, temperature, top_p, top_k, min_p, max_new_tokens)
     elif model_str == "microsoft/Phi-4-reasoning":
-        # inputs are formatted identically to DeepSeek models
         return get_response_deepseek_distill(model, tokenizer, inputs, temperature, top_p, top_k, min_p, max_new_tokens)
     elif model_str == "openai/gpt-oss-20b":
-        # inputs are formatted identically to DeepSeek models
         return get_response_deepseek_distill(model, tokenizer, inputs, temperature, top_p, top_k, min_p, max_new_tokens)
     elif model_str == "mistralai/Ministral-3-14B-Reasoning-2512":
         return get_response_ministral(model, tokenizer, inputs, temperature, top_p, top_k, min_p, max_new_tokens)
@@ -119,7 +113,6 @@ def get_response_gemma(model, tokenizer, inputs, temperature, top_p, top_k, min_
                             add_generation_prompt=True,)
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params,
@@ -152,7 +145,6 @@ def get_response_ministral(model, tokenizer, inputs, temperature, top_p, top_k, 
                             add_generation_prompt=True,)
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params,
@@ -180,7 +172,6 @@ def get_response_deepseek_distill(model, tokenizer, inputs, temperature, top_p, 
                             add_generation_prompt=True,)
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params,
@@ -222,16 +213,10 @@ def main(model_dir, output_dir, temperature, top_p, top_k, max_tokens, debug=Fal
     inputs, outputs = get_response(model_dir, llm, tokenizer, input_list, temperature=temperature, top_p=top_p, top_k=top_k, 
                                    max_tokens=max_tokens, min_p=0.0)
 
-    # save outputs, including prompts
     save_outputs(input_list, inputs, outputs, sample_ids, file_prefixes)
 
 def save_outputs(prompts, inputs, outputs, sample_ids, output_dir):
-    # https://docs.vllm.ai/en/latest/models/generative_models.html?h=llm.chat#llmchat
-    # "input" includes special chat formatting
-    # "prompt" is the raw text prompt without chat formatting
     for prompt, input, output, id, path in tqdm.tqdm(zip(prompts, inputs, outputs, sample_ids, output_dir), total=len(sample_ids), desc="Saving outputs"):
-        # save the output to a file
-        # use the sample_id as the filename
         txt = ""
         if type(output) is not str:
             txt = output.outputs[0].text

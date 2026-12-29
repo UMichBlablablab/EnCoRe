@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=gmmlu-sw        # Job name                                                                               
+#SBATCH --job-name=gmmlu-sw
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 #SBATCH --mem-per-gpu=80G
 #SBATCH --gres=gpu:A100:1
 export HF_HOME=${HF_HOME}

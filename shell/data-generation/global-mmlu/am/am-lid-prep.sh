@@ -1,4 +1,3 @@
-
 echo "Converting Global MMLU outputs to parquet format"
 
 python scripts/ingest_data.py \

@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=sw-lid      # Job name
+#SBATCH --job-name=sw-lid
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=02:00:00               # Max wall time (10 minutes)  <-- UPDATE THIS
+#SBATCH --time=02:00:00
 
 #SBATCH --gres=gpu:A100:4
 export HF_HOME=${HF_HOME}
@@ -14,7 +14,6 @@ start_time=$(date +%s)
 
 echo "Annotating languages of reasoning"
 
-# https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct/discussions/7
 python scripts/lid.py \
   ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/google/gemma-4-26B-A4B-it/gmmlu-sw-verified.jsonl \
   --exclude data/reasoning-eval/sw data/reasoning-test/sw \

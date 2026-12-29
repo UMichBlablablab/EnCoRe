@@ -5,21 +5,10 @@
 #SBATCH --time=04:00:00
 #SBATCH --gres=gpu:A100:1
 
-# Fluency judge validation: run the paper's fluency judge (same model, conda env and
-# sampling settings as shell/taxonomy-fluency/ar-bn-de-es-fr-hi-fluency.sh) over the
-# SwitchLingua sample written by scripts/prep_fluency_validation.py.
-#
-# Before submitting (the log directory must exist, sbatch does not create it):
-#   mkdir -p ${CSR_WORK2}/fluency-validation/logs
-#   sbatch shell/fluency-validation/switchlingua-fluency.sh
-
-# switchlingua-10lang: the ten-language sample (adds Italian). The earlier nine-language
-# input at ${CSR_WORK2}/fluency-validation/switchlingua/judge-input.jsonl is kept as is.
 INPUT="${CSR_WORK2}/fluency-validation/switchlingua-10lang/judge-input.jsonl"
 OUT_DIR="${CSR_WORK2}/fluency-validation/switchlingua-10lang/fluency"
 OUT="$OUT_DIR/fluency-outputs.jsonl"
 
-# lid.py opens its output with mode 'w': never rerun over an existing result.
 [[ -f "$OUT" ]] && { echo "Output already exists, nothing to do: $OUT"; exit 0; }
 [[ -f "$INPUT" ]] || { echo "Missing judge input: $INPUT" >&2; exit 1; }
 

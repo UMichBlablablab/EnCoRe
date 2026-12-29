@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=sw-lid      # Job name
+#SBATCH --job-name=sw-lid
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=24:00:00               # Max wall time (10 minutes)  <-- UPDATE THIS
+#SBATCH --time=24:00:00
 
 #SBATCH --gres=gpu:A100:4
 export HF_HOME=${HF_HOME}
@@ -11,30 +11,6 @@ export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
 
 start_time=$(date +%s)
-
-# echo "Converting Global MMLU outputs to parquet format"
-
-# python scripts/ingest_data.py \
-#   --output_file ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/gmmlu-sw.parquet \
-#   --dataset global_mmlu \
-#   --stratum_size 14000 \
-#   --gmmlu_path ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/GlobalMMLU/sw \
-#   --language sw
-
-# python scripts/prep_classification_data.py \
-#   --input_file ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/gmmlu-sw.parquet \
-#   --output_file ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/gmmlu-sw.jsonl \
-#   --exclude data/reasoning-eval/sw data/reasoning-test/sw \
-#   --language sw \
-#   --datasets "Global MMLU" \
-#   --stratum_size -1
-
-# echo "Annotating examples for correctness"
-
-# python scripts/annotate_accuracy.py \
-#   ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/gmmlu-sw.jsonl \
-#   ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/gmmlu-sw-verified.jsonl \
-#   --language sw
 
 echo "Annotating languages of reasoning"
 

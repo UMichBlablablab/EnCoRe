@@ -1,8 +1,4 @@
 #!/bin/bash
-# Step 6: merge filtered improved CoT with stitched answers into the Gemma Swahili
-# demonstration file consumed by curate_en_bridge.py. Unlike the Qwen-era
-# compile-native-sw-demos.sh, both inputs (and the output) live under langbridge/sw/google/.
-# Run from the repo root after stitch_sw_answer_gemma.sh. Refuses to overwrite.
 set -euo pipefail
 
 SW=${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/google/gemma-4-26B-A4B-it

@@ -18,10 +18,8 @@
 #                           qwen, qwen3, qwen3-8b
 #   -r, --launcher-root DIR
 #                         Dispatch the launchers under DIR instead of
-#                         shell/eval/global-piqa (relative paths are resolved against
-#                         the repo root), e.g. shell/eval/global-piqa-translated-instructions
-#                         for the translated-instructions variant (see
-#                         scripts/gen_translated_instruction_launchers.py). Array
+#                         shell/eval/global-piqa-translated-instructions (relative paths are resolved against
+#                         the repo root). Array
 #                         indices are relative to DIR's sorted launcher list.
 #   -n, --dry-run         Print what would be submitted and exit
 #   -h, --help            Show this help
@@ -56,13 +54,13 @@ EXPECTED_SIG=""
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 if [[ -n "${SLURM_SUBMIT_DIR:-}" && \
-      -d "$SLURM_SUBMIT_DIR/shell/eval/global-piqa" ]]; then
+      -d "$SLURM_SUBMIT_DIR/shell/eval/global-piqa-translated-instructions" ]]; then
     REPO_ROOT=$SLURM_SUBMIT_DIR
 else
     REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
 fi
 
-DEFAULT_LAUNCHER_ROOT="$REPO_ROOT/shell/eval/global-piqa"
+DEFAULT_LAUNCHER_ROOT="$REPO_ROOT/shell/eval/global-piqa-translated-instructions"
 LAUNCHER_ROOT=$DEFAULT_LAUNCHER_ROOT
 LOG_DIR="$REPO_ROOT/slurm-out"
 SELF="$REPO_ROOT/shell/launch-global-piqa-array.sh"
@@ -71,8 +69,6 @@ usage() {
     awk 'NR==1{next} /^#/{print; next} {exit}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
-# Print $1 (a friendly model name) as its exact --model_path string, or exit 1
-# with the accepted aliases if it doesn't match any known model.
 resolve_model() {
     case "${1,,}" in
         llama|deepseek|deepseek-llama-8b|deepseek-r1-distill-llama-8b)
@@ -163,10 +159,6 @@ if ((${#LAUNCHERS[@]} == 0)); then
     exit 1
 fi
 
-# Echo the --output_dir a Global PIQA leaf launcher passes to
-# scripts/evaluate_reasoning.py, or nothing if it can't be determined.
-# Deliberately no `| head -n 1`: under `set -o pipefail` that returns 141
-# when head exits before sed does. Use a sed address block with `q` instead.
 leaf_output_dir() {
     sed -n '/^[[:space:]]*--output_dir[[:space:]]/{
         s/^[[:space:]]*--output_dir[[:space:]]\{1,\}\([^[:space:]\\]\{1,\}\).*/\1/p
@@ -174,8 +166,6 @@ leaf_output_dir() {
     }' "$1"
 }
 
-# Echo the --model_path a Global PIQA leaf launcher passes to
-# scripts/evaluate_reasoning.py, or nothing if it can't be determined.
 leaf_model_path() {
     sed -n '/^[[:space:]]*--model_path[[:space:]]/{
         s/^[[:space:]]*--model_path[[:space:]]\{1,\}\([^[:space:]\\]\{1,\}\).*/\1/p
@@ -183,8 +173,6 @@ leaf_model_path() {
     }' "$1"
 }
 
-# True when $1's --model_path is one of $MODEL_PATHS, or when --model was not
-# given (MODEL_PATHS empty), in which case nothing is filtered out.
 launcher_matches_model() {
     local launcher=$1 path candidate
     ((${#MODEL_PATHS[@]} == 0)) && return 0
@@ -199,12 +187,8 @@ launcher_matches_model() {
     return 1
 }
 
-# True when $1 already holds at least $MIN_OUTPUTS result *.json files.
-# evaluate_reasoning.py writes all N files in one pass at the end of the job,
-# so a short count means the job died mid-save and must be re-run.
 leaf_is_complete() {
     local dir=$1 count
-    # `find` on a missing dir exits 1, which is fatal under `set -e`.
     [[ -d "$dir" ]] || return 1
     count=$(find "$dir" -type f -name '*.json' -printf '.' | wc -c)
     if ((count >= MIN_OUTPUTS)); then
@@ -274,9 +258,6 @@ if [[ -z "${SLURM_ARRAY_TASK_ID:-}" ]]; then
     forward=(--expected-sig "$(launcher_signature)" --min-outputs "$MIN_OUTPUTS")
     ((SKIP_EXISTING == 1)) && forward+=(--skip-existing)
     ((${#MODEL_PATHS[@]} > 0)) && forward+=(--model "$MODEL_FILTER")
-# Array tasks re-run this script and recompute the launcher list (and its md5
-# signature), so they must be told about a non-default root. Nothing is forwarded
-# by default, keeping the default invocation identical to before.
 [[ "$LAUNCHER_ROOT" != "$DEFAULT_LAUNCHER_ROOT" ]] && forward+=(--launcher-root "$LAUNCHER_ROOT")
 
     if ((DRY_RUN == 1)); then

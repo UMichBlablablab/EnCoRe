@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=ar-bn-de-es-fr-hi-lid      # Job name
+#SBATCH --job-name=ar-bn-de-es-fr-hi-lid
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=4:00:00               # Max wall time (10 minutes)  <-- UPDATE THIS
+#SBATCH --time=4:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -15,10 +15,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
-
-# python scripts/concat_input_jsonl.py \
-#   shell/taxonomy-fluency/ar-bn-de-es-fr-hi.txt \
-#   --output shell/taxonomy-fluency/ar-bn-de-es-fr-hi.jsonl
 
 python scripts/lid.py \
   shell/taxonomy-fluency/ar-bn-de-es-fr-hi.jsonl \

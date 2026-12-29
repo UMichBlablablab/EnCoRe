@@ -1,14 +1,4 @@
-# test_compute_metrics_global_mmlu_walk.py
-#
-# Tests for the Global MMLU generations walk in scripts/compute_metrics.py's
-# main(). Real generation trees nest Global PIQA Nonparallel output inside
-# Global MMLU generation trees, e.g.
-#   <run>/translated-instructions/global-piqa-nonparallel/*.json
-# which has the same <dir>/<dir>/<file>.json shape the Global MMLU walk looks
-# for, so without an explicit skip those PIQA files get loaded as Global MMLU
-# and trip main()'s "Dataset ... not supported for id extraction"
-# NotImplementedError (confirmed against 144 of shell/compute-metrics'
-# real Global MMLU leaves -- see shell/run-compute-metrics-global-mmlu.sh).
+# Tests for the Global MMLU generations walk in scripts/compute_metrics.py's main().
 import json
 import os
 
@@ -43,8 +33,8 @@ def _piqa_entry(**overrides):
 @pytest.fixture
 def gmmlu_load_dataset(monkeypatch):
     """Patches compute_metrics.load_dataset to return Global MMLU metadata
-    (sample_id/answer/option_a..d) for the one category/split/id fixture rows
-    use, keeping the test off the network and out of ${HF_HOME}."""
+    (sample_id/answer/option_a..d) for the one category/split/id fixture rows use, keeping
+    the test off the network and out of ${HF_HOME}."""
     import compute_metrics
 
     frame = pd.DataFrame([
@@ -71,8 +61,6 @@ def _read_ids(output_path):
         return [json.loads(line)["id"] for line in f]
 
 
-# --- case 1: nested translated-instructions/global-piqa-nonparallel/ -------
-
 def test_nested_translated_instructions_piqa_tree_is_skipped(tmp_path, gmmlu_load_dataset):
     gen = tmp_path / "generations"
     _write_json(str(gen / "abstract_algebra" / "test" / "99.json"), **_mmlu_entry())
@@ -80,13 +68,11 @@ def test_nested_translated_instructions_piqa_tree_is_skipped(tmp_path, gmmlu_loa
                 **_piqa_entry())
 
     out = tmp_path / "out.jsonl"
-    _run(gen, out)  # must not raise NotImplementedError
+    _run(gen, out)
 
     ids = _read_ids(out)
     assert ids == ["abstract_algebra/test/99"]
 
-
-# --- case 2: flat global-piqa-nonparallel/ at level 1 (regression guard) ---
 
 def test_flat_piqa_dir_at_top_level_is_skipped(tmp_path, gmmlu_load_dataset):
     gen = tmp_path / "generations"
@@ -101,8 +87,6 @@ def test_flat_piqa_dir_at_top_level_is_skipped(tmp_path, gmmlu_load_dataset):
     assert ids == ["abstract_algebra/test/99"]
 
 
-# --- case 3: "global-piqa-nonparallel*" prefix match ------------------------
-
 def test_piqa_dirname_prefix_variant_is_skipped(tmp_path, gmmlu_load_dataset):
     gen = tmp_path / "generations"
     _write_json(str(gen / "abstract_algebra" / "test" / "99.json"), **_mmlu_entry())
@@ -116,8 +100,6 @@ def test_piqa_dirname_prefix_variant_is_skipped(tmp_path, gmmlu_load_dataset):
     assert ids == ["abstract_algebra/test/99"]
 
 
-# --- case 4: a genuinely unknown dataset still raises -----------------------
-
 def test_unknown_dataset_in_a_non_piqa_dir_still_raises(tmp_path, gmmlu_load_dataset):
     gen = tmp_path / "generations"
     _write_json(str(gen / "some_category" / "test" / "1.json"),
@@ -127,8 +109,6 @@ def test_unknown_dataset_in_a_non_piqa_dir_still_raises(tmp_path, gmmlu_load_dat
     with pytest.raises(NotImplementedError, match="Some Future Dataset"):
         _run(gen, out)
 
-
-# --- case 5: the top-level PIQA dispatch is unaffected ----------------------
 
 def test_generations_path_ending_in_piqa_dirname_still_dispatches_to_piqa(tmp_path, monkeypatch):
     import compute_metrics
@@ -148,7 +128,7 @@ def test_generations_path_ending_in_piqa_dirname_still_dispatches_to_piqa(tmp_pa
     monkeypatch.setattr(compute_metrics, "load_dataset", lambda *a, **kw: {"test": _FakeSplit()})
 
     out = tmp_path / "out.jsonl"
-    _run(gen, out)  # must not raise, and must take the PIQA branch (not MMLU)
+    _run(gen, out)
 
     ids = _read_ids(out)
     assert ids == ["group0000_ex000015_hin_deva_0_v1"]

@@ -1,51 +1,11 @@
 #!/usr/bin/env python
-# recode_csw_rows.py
-#
-# Read-only, additive recoder for the rows notebooks/pooled-lmer.R and
-# notebooks/global-piqa-interventions-forest.R currently drop with
-#     drop_na(i_index, m_index, cmi, memory, burstiness, fluency_rating, accuracy_rating)
-
-# GROUND TRUTH for "did this trace's reasoning code-switch at all" (intra_reasoning_csw)
-# comes from the INSTANCE-level (sentence-level) LID pipeline.
-# When instance-level LID finds exactly ONE language, the word-level tags are first
-# relabelled to that language (recode_row() / monolingual_lids()), and the corrected
-# tags drive both the six metrics and boundary_fields() 
-#
-# Instance-level LID has NO positional information (it's a set of languages found
-# somewhere in <think>, not an ordered sequence), so a switch at each boundary is
-# determined as a hybrid:
-#   - exactly one language detected -> compare it directly against the prompt/answer
-#     language (unambiguous: if the whole reasoning is one language, that's the
-#     language present at both boundaries).
-#   - two or more languages detected (intra_reasoning_csw=1) -> instance-level alone
-#     can't say which language sits at which end, so this falls back to WORD-level
-#     LID's first/last non-INDEPENDENT tag to resolve position.
-#
-# It never overwrites: every recoded file is written to a NEW output directory
-# (--out-dir) via an atomic temp-file-then-rename, and an existing output file there
-# is left untouched (so a partial or interrupted run can just be re-run). The
-# postprocessed-results-*/ files this script reads are themselves never modified.
+# Recode postprocessed rows so that responses without code-switching are kept (paper setting).
+# Existing files in --out-dir are left as they are.
 #
 # Usage:
-#   python scripts/recode_csw_rows.py \
-#       --launcher-root shell/output-analysis/prep-lmer \
+#   python scripts/recode_csw_rows.py --launcher-root shell/output-analysis/prep-lmer \
 #       --instance-lid-root shell/output-analysis/instance-lid \
-#       --out-dir postprocessed-results-test-recoded \
-#       --framing native
-#
-#   python scripts/recode_csw_rows.py \
-#       --launcher-root shell/output-analysis/global-piqa-nonparallel/prep-lmer \
-#       --instance-lid-root shell/output-analysis/global-piqa-nonparallel/instance-lid \
-#       --out-dir postprocessed-results-global-piqa-nonparallel-recoded \
-#       --framing english
-#
-# --framing native|english sets the whole directory's prompt/answer-language design
-# assumption (see boundary_fields()):
-#   native  -- the prompt and the answer are both in the target language (Global MMLU;
-#              Global PIQA with native/translated instructions).
-#   english -- the prompt ends in English, and (no real answer-language LID exists --
-#              see boundary_fields()'s docstring) the answer is assumed English by
-#              design (Global PIQA, English-framed).
+#       --out-dir postprocessed-results-test-recoded --framing native
 
 import argparse
 import glob
@@ -61,11 +21,8 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 METRIC_KEYS = ("cmi", "m_index", "i_index", "burstiness", "memory", "matrix")
 
-# prep_lmer_data.py flags that take no value (argparse action='store_true').
 _BOOLEAN_FLAGS = {"supported", "mt_used", "tokenize"}
 
-# lid.py flags that take no value (argparse action='store_true'), relevant to the
-# "lid" task's own call shape.
 _LID_BOOLEAN_FLAGS = {"filter_reasoning", "filter_correct", "debug"}
 
 _KNOWN_INSTANCE_LID_FILENAMES = ("lid-outputs-post.jsonl", "lid-outputs-postprocessed.jsonl",
@@ -73,66 +30,29 @@ _KNOWN_INSTANCE_LID_FILENAMES = ("lid-outputs-post.jsonl", "lid-outputs-postproc
 
 
 class MissingInstanceLidError(ValueError):
-    """Raised when a non-empty reasoning trace has no instance-level LID signal at
-    all: absent from the instance-lid file, or every sentence in it came back
-    "None". Per policy this is a data problem to investigate, not something to
-    silently zero -- a genuinely empty <think></think> is the only case
-    scripts/postprocess_lid.py is expected to have no row for (empty_reasoning=1).
-    The other known, expected case -- a truncated generation with no closing
-    </think> at all -- is caught by is_truncated_generation() and dropped BEFORE
-    this would ever fire; see that function's docstring."""
+    """Raised when a non-empty reasoning trace has no instance-level LID signal at all: absent
+    from the instance-lid file, or every sentence in it came back "None"."""
     pass
 
 
 def is_truncated_generation(content):
-    """True iff `content` has no closing "</think>" tag at all -- in the usual case,
-    the generation was cut off by the max-token limit before the model finished
-    reasoning, so no final answer was ever produced either (matches
-    scripts/answer_parsing.classify_parse_failure()'s own "no_thinking_terminator"
-    category, which also checks only for the terminator's absence).
-
-    Deliberately checks ONLY for "</think>" -- not whether "<think>" is present. An
-    earlier version required both, on the untested assumption that
-    prep_lmer_data.py's --thinking-field fallback content never carries the opening
-    tag and so should fall through untouched. Checked against real data
-    (postprocessed-results-test/base-ms-llama-test-v13-post.jsonl): "<think>" is
-    ALSO absent from complete, correctly-parsed rows in that file (e.g.
-    conceptual_physics/test/86 has "</think>" but never "<think>"), so requiring the
-    opening tag meant truncated rows there were never detected at all -- they fell
-    straight through into MissingInstanceLidError.
-
-    scripts/get_word_lid.py:88-91 (`content.replace("<think>", "").split("</think>")
-    [0]`) treats a missing "</think>" as "the whole content is reasoning" (str.split
-    on an absent separator returns the whole string), so word_lids is non-empty for
-    these rows -- NOT empty_reasoning. scripts/lid.py's parse_content() does the
-    OPPOSITE: no closing tag means thinking="" (the whole content becomes the
-    unparseable "answer" instead), so these rows structurally never get an
-    instance-level LID entry. That is a known, expected pipeline inconsistency
-    between two independently-written scripts, not the MissingInstanceLidError
-    anomaly -- per policy, these rows are dropped entirely (recode_file()) rather
-    than raising or being coded either way.
-
-    Accepted trade-off: this also drops the rare complete-but-untagged row -- one
-    that legitimately reaches a real, correct answer but never happens to contain
-    the literal substring "</think>" (e.g. elementary_mathematics/test/293 in the
-    file above, ending cleanly in "\\boxed{D}"). scripts/lid.py has the identical
-    blind spot for these rows, so there's no instance-level signal for them either
-    way; rather than try to heuristically guess truncated-vs-complete from content
-    alone, this treats "no signal available" uniformly."""
+    """True iff `content` has no closing "</think>" tag at all -- in the usual case, the
+    generation was cut off by the max-token limit before the model finished reasoning, so no
+    final answer was ever produced either (matches
+    scripts/answer_parsing.classify_parse_failure()'s own "no_thinking_terminator" category,
+    which also checks only for the terminator's absence)."""
     return "</think>" not in (content or "")
 
 
 def strip_independent(lids):
-    """Every metric/boundary check ignores INDEPENDENT tags (numbers, punctuation,
-    mentions, ...) the same way get_csw_metrics.py's i_index/burstiness/memory do."""
+    """Every metric/boundary check ignores INDEPENDENT tags (numbers, punctuation, mentions,
+    ...) the same way get_csw_metrics.py's i_index/burstiness/memory do."""
     return [lid for lid in lids if lid != "INDEPENDENT"]
 
 
 def boundary_langs(lids):
-    """The first and last non-INDEPENDENT WORD-LEVEL tag in the reasoning, or
-    (None, None) if there are none. "OTHER" counts as a real, distinct language here
-    -- only INDEPENDENT is ignored. Used only as the positional fallback when
-    instance-level LID detects more than one language (see boundary_fields())."""
+    """The first and last non-INDEPENDENT WORD-LEVEL tag in the reasoning, or (None, None) if
+    there are none."""
     real = strip_independent(lids)
     if not real:
         return None, None
@@ -140,10 +60,9 @@ def boundary_langs(lids):
 
 
 def intra_switches(lids):
-    """Number of adjacent-tag changes within the reasoning at the WORD level,
-    ignoring INDEPENDENT tokens -- the same count that is the numerator of
-    i_index(), and is > 0 exactly when burstiness()/memory() are not NaN. This is a
-    diagnostic (word_lid_csw below), not the ground truth -- see module docstring."""
+    """Number of adjacent-tag changes within the reasoning at the WORD level, ignoring
+    INDEPENDENT tokens -- the same count that is the numerator of i_index(), and is > 0
+    exactly when burstiness()/memory() are not NaN."""
     real = strip_independent(lids)
     return sum(1 for i in range(1, len(real)) if real[i] != real[i - 1])
 
@@ -163,41 +82,7 @@ def _clean_instance_lid(raw):
 
 
 def boundary_fields(lids, instance_lid, language, framing):
-    """Where a trace switches: prompt->reasoning, within the reasoning, and
-    reasoning->answer.
-
-    `instance_lid` is the raw predicted_lid list for this row from the instance-level
-    LID pipeline (scripts/postprocess_lid.py) -- possibly containing "None", possibly
-    empty. `lids` is the WORD-level per-word tag list (scripts/get_word_lid.py),
-    unchanged in role from before: it still drives the six recomputed metrics, plus
-    the positional fallback described below and a couple of diagnostic fields.
-
-    Boundary languages (prompt_end_lang/answer_lang) are NOT re-detected with a new
-    LID pass -- they come from the prompt design:
-      - "native": the prompt and the answer are both in `language` (Global MMLU;
-        Global PIQA with native/translated instructions).
-      - "english": the prompt ends in English. There is no real answer-language LID
-        anywhere in this pipeline (scripts/get_word_lid.py only labels the <think>
-        section; scripts/lid.py's parse_content() splits out "answer" but never LIDs
-        it) -- so the answer language defaults to English, per the
-        "The best answer is: X" template, and is marked answer_lang_source="design".
-
-    intra_reasoning_csw (GROUND TRUTH, from instance-level LID):
-      1 iff the cleaned instance_lid has more than one distinct language, else 0.
-
-    Boundary switches (hybrid -- see module docstring for why):
-      - empty reasoning (`lids` is empty): both switches 0.
-      - exactly one instance-level language: compared directly against
-        prompt_end_lang/answer_lang.
-      - two or more instance-level languages: falls back to WORD-level LID's
-        first/last non-INDEPENDENT tag (boundary_langs(lids)) to resolve position.
-        If word-level LID has no real tokens at all despite instance-level finding
-        multiple languages (a rare detector disagreement), that side defaults to a
-        switch (1) -- there is no positional evidence to say otherwise.
-
-    Raises MissingInstanceLidError if the reasoning is non-empty but instance_lid
-    has no real (non-"None") language at all -- see that class's docstring.
-    """
+    """Where a trace switches: prompt->reasoning, within the reasoning, and reasoning->answer."""
     if framing not in ("native", "english"):
         raise ValueError("framing must be 'native' or 'english', got {!r}".format(framing))
 
@@ -234,8 +119,6 @@ def boundary_fields(lids, instance_lid, language, framing):
         switch_prompt_reasoning = int(prompt_end_lang.lower() != tag)
         switch_reasoning_answer = int(answer_lang.lower() != tag)
     else:
-        # n_instance_langs > 1: instance-level alone can't say which language is at
-        # which end -- fall back to word-level position.
         switch_prompt_reasoning = 1 if word_first is None else int(prompt_end_lang.lower() != word_first.lower())
         switch_reasoning_answer = 1 if word_last is None else int(answer_lang.lower() != word_last.lower())
 
@@ -273,25 +156,15 @@ def boundary_fields(lids, instance_lid, language, framing):
 
 def monolingual_lids(lids, tag):
     """`lids` with every non-INDEPENDENT tag relabelled to `tag` (uppercased to match
-    word-level tag style). INDEPENDENT tokens are kept, so cmi/m_index denominators
-    are unchanged."""
+    word-level tag style)."""
     tag = tag.upper()
     return [lid if lid == "INDEPENDENT" else tag for lid in lids]
 
 
 def recode_row(row, lids, instance_lid, language, framing):
-    """Return a new row: the six CSW metric keys recomputed with the fixed
-    get_csw_metrics.py functions, the boundary_fields() keys added, and every other
-    key copied through unchanged. `row` itself is not mutated. Propagates
-    MissingInstanceLidError from boundary_fields() (see there).
-
-    Instance-level LID is the ground truth for whether the reasoning code-switched:
-    when it finds exactly one language, the word-level tags are first relabelled to
-    that language (monolingual_lids()), and the corrected tags drive BOTH the metrics
-    and boundary_fields() -- so a trace instance-level calls monolingual always gets
-    cmi = m_index = i_index = 0, burstiness = memory = NaN, a single matrix language,
-    and word_lid_csw = 0, however the word-level detector disagreed. With two or more
-    instance-level languages (or none), the raw word-level tags are used unchanged."""
+    """Return a new row: the six CSW metric keys recomputed with the fixed get_csw_metrics.py
+    functions, the boundary_fields() keys added, and every other key copied through
+    unchanged."""
     cleaned_instance = _clean_instance_lid(instance_lid)
     if len(cleaned_instance) == 1:
         lids = monolingual_lids(lids, cleaned_instance[0])
@@ -307,13 +180,9 @@ def recode_row(row, lids, instance_lid, language, framing):
 
 
 def _read_call_blocks(sh_path, marker, include_commented=False):
-    """Every `python ... <marker> \\` call in a shell launcher script, each joined
-    from its backslash-continuation lines and shlex-tokenized (so quoted values like
-    --condition "Base reasoning model" survive intact). `marker` is a substring
-    identifying the script being invoked (e.g. "prep_lmer_data.py", "lid.py").
-    include_commented=True also reads calls that have been commented out with a
-    leading "#" (a one-time concat_input_jsonl.py step is usually commented out
-    after it ran, but still records which manifest the job used)."""
+    """Every `python ... <marker> \\` call in a shell launcher script, each joined from its
+    backslash-continuation lines and shlex-tokenized (so quoted values like --condition
+    "Base reasoning model" survive intact)."""
     with open(sh_path) as f:
         lines = f.readlines()
     if include_commented:
@@ -349,9 +218,9 @@ def _read_call_blocks(sh_path, marker, include_commented=False):
 
 
 def _parse_call_tokens(tokens):
-    """tokens[0]/[1] are the interpreter and the prep_lmer_data.py path; the first two
-    non-flag tokens after that are (input_file, output_file) (prep_lmer_data.py's own
-    positional argparse order); everything else is a --flag [value] pair."""
+    """tokens[0]/[1] are the interpreter and the prep_lmer_data.py path; the first two non-flag
+    tokens after that are (input_file, output_file) (prep_lmer_data.py's own positional
+    argparse order); everything else is a --flag [value] pair."""
     positional = []
     flags = {}
     i = 2
@@ -378,9 +247,7 @@ def _parse_call_tokens(tokens):
 
 
 def parse_prep_lmer_calls(sh_path):
-    """Every `python .../prep_lmer_data.py \\` call in a launcher script. Returns a
-    list of dicts with input_file/output_file/language/word_lid/model (any of which
-    may be None if that call didn't set it)."""
+    """Every `python .../prep_lmer_data.py \\` call in a launcher script."""
     return [_parse_call_tokens(tokens) for tokens in _read_call_blocks(sh_path, "prep_lmer_data.py")]
 
 
@@ -402,31 +269,18 @@ def load_word_lid_map(word_lid_path):
     return id_to_lids
 
 
-# --- Instance-level LID launcher discovery ------------------------------------
-#
-# Instance-level rows are matched to a prep-lmer call by the GENERATION FILE they
-# were labelled from (their source_file, stamped by concat_input_jsonl.py with the
-# input's basename), never by (language, model). The real launcher trees have
-# several launchers per cell -- stale per-condition launchers on older generations,
-# one-off re-runs -- and mislabeled --generator values (am/phi/phi-all.sh and
-# sw/phi/phi-sw.sh both say Qwen/Qwen3-8B while processing Phi's data), so a
-# model-keyed, last-launcher-wins index silently picked the wrong file. Output
-# files are taken from each launcher's own postprocess_lid.py call, so their
-# names (lid-outputs-post.jsonl, -postprocessed, -processed, -gathered, ...) never
-# have to be guessed.
-
 _SHELL_VAR_RE = re.compile(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?")
 
 
 class AmbiguousInstanceLidError(ValueError):
-    """Raised when two instance-level LID files both label the same generation file
-    and --generator doesn't single one out (see resolve_instance_lid())."""
+    """Raised when two instance-level LID files both label the same generation file and
+    --generator doesn't single one out (see resolve_instance_lid())."""
     pass
 
 
 def _shell_vars(sh_path):
-    """Top-level NAME=value assignments in a launcher (LID_DIR=..., MANIFEST=...),
-    with one layer of matching quotes stripped."""
+    """Top-level NAME=value assignments in a launcher (LID_DIR=..., MANIFEST=...), with one
+    layer of matching quotes stripped."""
     shell_vars = {}
     with open(sh_path) as f:
         for line in f:
@@ -453,8 +307,8 @@ def _resolve(path, repo_root):
 
 
 def _parse_lid_call_tokens(tokens):
-    """A `python .../lid.py <input> --flag value ...` call: its single positional
-    input file plus the flags this module needs."""
+    """A `python .../lid.py <input> --flag value ...` call: its single positional input file
+    plus the flags this module needs."""
     flags = {}
     positional = []
     i = 2
@@ -476,11 +330,10 @@ def _parse_lid_call_tokens(tokens):
 
 
 def parse_instance_lid_launcher(sh_path):
-    """Every `lid.py ... --task lid` call in an instance-lid launcher script, as
-    dicts with `input`, `generator` (the full HF model id as written -- which is
-    sometimes wrong, see above) and `output_dir`, with shell variables such as
-    "$LID_DIR" expanded from the launcher's own assignments. Non-"lid"-task calls
-    (and postprocess_lid.py, which also contains "lid.py") are skipped."""
+    """Every `lid.py ... --task lid` call in an instance-lid launcher script, as dicts with
+    `input`, `generator` (the full HF model id as written -- which is sometimes wrong, see
+    above) and `output_dir`, with shell variables such as "$LID_DIR" expanded from the
+    launcher's own assignments."""
     shell_vars = _shell_vars(sh_path)
     calls = []
     for tokens in _read_call_blocks(sh_path, "lid.py"):
@@ -495,10 +348,10 @@ def parse_instance_lid_launcher(sh_path):
 
 
 def _launcher_manifest(sh_path, lid_input, shell_vars, repo_root):
-    """The manifest (.txt list of generation files) a launcher concatenated into its
-    lid.py input: from a concat_input_jsonl.py call -- often commented out after it
-    ran once -- preferring the one whose --output is `lid_input`; else a .txt next
-    to `lid_input` with the same stem (am/qwen-all.sh: qwen-am.jsonl/qwen-am.txt)."""
+    """The manifest (.txt list of generation files) a launcher concatenated into its lid.py
+    input: from a concat_input_jsonl.py call -- often commented out after it ran once --
+    preferring the one whose --output is `lid_input`; else a .txt next to `lid_input` with
+    the same stem (am/qwen-all.sh: qwen-am.jsonl/qwen-am.txt)."""
     fallback = None
     for tokens in _read_call_blocks(sh_path, "concat_input_jsonl.py", include_commented=True):
         if len(tokens) < 3:
@@ -520,10 +373,10 @@ def _launcher_manifest(sh_path, lid_input, shell_vars, repo_root):
 
 
 def _launcher_outputs(sh_path, repo_root):
-    """[(output_path, generator, lid_input, manifest)] for every instance-level LID
-    file a launcher produces: each postprocess_lid.py call's output, paired with the
-    lid.py call whose --output_dir holds that call's input; then, for any lid.py
-    call with no postprocess_lid.py call of its own (id/*-all.sh), whichever
+    """[(output_path, generator, lid_input, manifest)] for every instance-level LID file a
+    launcher produces: each postprocess_lid.py call's output, paired with the lid.py call
+    whose --output_dir holds that call's input; then, for any lid.py call with no
+    postprocess_lid.py call of its own (id/*-all.sh), whichever
     _KNOWN_INSTANCE_LID_FILENAMES exists in its output directory."""
     shell_vars = _shell_vars(sh_path)
     lid_calls = []
@@ -560,8 +413,8 @@ def _launcher_outputs(sh_path, repo_root):
 
 
 def _split_on_id_restart(rows):
-    """Consecutive blocks of rows, starting a new block whenever a sample_id repeats
-    within the current one -- each condition's block walks the same question ids."""
+    """Consecutive blocks of rows, starting a new block whenever a sample_id repeats within the
+    current one -- each condition's block walks the same question ids."""
     blocks = []
     seen = set()
     for row in rows:
@@ -574,13 +427,7 @@ def _split_on_id_restart(rows):
 
 
 def _attribute_rows(path, lid_input, manifest):
-    """{generation-file basename: {sample_id: predicted_lid}} for one instance-level
-    LID file. A row's source_file names its generation file; a missing source_file
-    (a single-condition launcher run straight on the generation file) means
-    lid.py's own input. Any other value is a placeholder -- am/qwen-all.sh and
-    am/phi/phi-all.sh stamped every row "input_path" -- and those rows are split
-    where the sample_id sequence restarts and paired with the manifest's entries in
-    order, which must give exactly one block per entry."""
+    """{generation-file basename: {sample_id: predicted_lid}} for one instance-level LID file."""
     by_source = {}
     placeholder = []
     with open(path) as f:
@@ -622,11 +469,9 @@ def _attribute_rows(path, lid_input, manifest):
 
 
 def build_instance_lid_index(instance_lid_root, repo_root=None, log=print):
-    """{generation-file basename: [{"path", "generator", "labels"}]} over every
-    instance-level LID file produced by a launcher under instance_lid_root, where
-    labels is {sample_id: predicted_lid}. A file a launcher would write but that
-    doesn't exist (job never run) is skipped; a file referenced by more than one
-    launcher is read once. Use resolve_instance_lid() to look a cell up."""
+    """{generation-file basename: [{"path", "generator", "labels"}]} over every instance-level
+    LID file produced by a launcher under instance_lid_root, where labels is {sample_id:
+    predicted_lid}."""
     repo_root = repo_root or REPO_ROOT
     files = {}
     for sh_path in sorted(glob.glob(os.path.join(instance_lid_root, "**", "*.sh"), recursive=True)):
@@ -642,11 +487,8 @@ def build_instance_lid_index(instance_lid_root, repo_root=None, log=print):
 
 
 def resolve_instance_lid(index, source_basename, model):
-    """{sample_id: predicted_lid} for one generation file, or None if no
-    instance-level LID file labels it. When several files do (hi/llama/llama-hi.txt
-    listed Qwen's strategic-csw file, so both Hindi jobs labelled it), the one whose
-    launcher's --generator equals `model` wins; if that still isn't exactly one,
-    AmbiguousInstanceLidError."""
+    """{sample_id: predicted_lid} for one generation file, or None if no instance-level LID
+    file labels it."""
     candidates = index.get(source_basename, [])
     if not candidates:
         return None
@@ -662,28 +504,7 @@ def resolve_instance_lid(index, source_basename, model):
 
 def recode_file(post_path, word_lid_path, instance_lid_map, language, framing, dest_path, log=print,
                 drop_truncated=True, drop_missing_instance_lid=False):
-    """Recode one postprocessed-results-*/*.jsonl file to dest_path. Returns the
-    number of rows written.
-
-    Writes to a temp file first and only renames it to dest_path once every row has
-    recoded cleanly. A MissingInstanceLidError on any row aborts the WHOLE file
-    (collecting every offending id first, so the raised message lists all of them at
-    once) without ever creating dest_path -- so a re-run of recode_directory()'s
-    idempotent skip-if-exists check never mistakes a partial/broken file for a
-    completed one.
-
-    Truncated-generation rows (is_truncated_generation(row["content"])) are
-    dropped entirely BEFORE any word-lid/instance-lid lookup or MissingInstanceLidError
-    check -- see that function's docstring for why they can never have an
-    instance-level LID entry, and why that's expected rather than an error.
-    drop_truncated=False turns this off, for inputs whose content holds only the
-    thinking text and so never contains "</think>" (the taxonomy corpus -- see
-    scripts/recode_taxonomy_rows.py).
-
-    drop_missing_instance_lid=True drops (and logs, by id) the rows that would raise
-    MissingInstanceLidError instead of aborting the file -- opt-in, used only for the
-    taxonomy corpus, where 12 my/th traces came back from the instance-level LID
-    judge with no language at all."""
+    """Recode one postprocessed-results-*/*.jsonl file to dest_path."""
     id_to_lids = load_word_lid_map(word_lid_path)
 
     n_written = 0
@@ -705,7 +526,7 @@ def recode_file(post_path, word_lid_path, instance_lid_map, language, framing, d
 
             if drop_truncated and is_truncated_generation(row.get("content")):
                 n_truncated += 1
-                continue  # no final answer was ever produced -- dropped, not coded
+                continue
 
             lids = id_to_lids.get(row_id)
             if lids is None:
@@ -751,17 +572,8 @@ def recode_file(post_path, word_lid_path, instance_lid_map, language, framing, d
 
 
 def recode_directory(launcher_root, instance_lid_root, out_dir, framing, repo_root=None, log=print):
-    """Recode every postprocessed file reachable from the prep_lmer_data.py calls
-    under launcher_root, writing to out_dir. Never overwrites an existing file in
-    out_dir (skip, so a run can be safely repeated). Skips (with a logged message)
-    any call whose postprocessed input, word-lid file, or instance-level LID file
-    (built from instance_lid_root) can't be found -- e.g. the Yoruba
-    native-bridge/synthetic-csw cells that were never generated (see
-    scripts/audit_dropped_csw_rows.py's EXPECTED_EMPTY_CELLS), or a cell whose
-    instance-lid job hasn't been run yet. That is a whole-cell coverage gap, distinct
-    from a MissingInstanceLidError raised by recode_file() for a specific row inside
-    an otherwise-found file -- the latter is not caught here and aborts the run.
-    Returns the total number of rows written across all files."""
+    """Recode every postprocessed file reachable from the prep_lmer_data.py calls under
+    launcher_root, writing to out_dir."""
     repo_root = repo_root or REPO_ROOT
     instance_index = build_instance_lid_index(instance_lid_root, repo_root=repo_root, log=log)
     total_written = 0
@@ -781,7 +593,7 @@ def recode_directory(launcher_root, instance_lid_root, out_dir, framing, repo_ro
             dest_path = os.path.join(out_dir, os.path.basename(output_file))
 
             if os.path.exists(dest_path):
-                continue  # idempotent: never overwrite an existing recoded file
+                continue
             if not os.path.exists(post_path):
                 log("skip (no postprocessed file): {}".format(post_path))
                 continue
@@ -806,11 +618,11 @@ def main():
     parser.add_argument("--launcher-root", required=True,
                          help="Directory tree of prep-lmer launcher .sh scripts to read "
                               "(e.g. shell/output-analysis/prep-lmer or "
-                              "shell/output-analysis/global-piqa-nonparallel/prep-lmer)")
+                              "shell/output-analysis/global-piqa-nonparallel-translated-instructions/prep-lmer)")
     parser.add_argument("--instance-lid-root", required=True,
                          help="Directory tree of instance-lid launcher .sh scripts to read "
                               "(e.g. shell/output-analysis/instance-lid or "
-                              "shell/output-analysis/global-piqa-nonparallel/instance-lid)")
+                              "shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid)")
     parser.add_argument("--out-dir", required=True,
                          help="New directory to write recoded *.jsonl files to. Never "
                               "overwrites an existing output file there.")

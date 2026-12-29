@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=gemma-acc-mmlu        # Job name
+#SBATCH --job-name=gemma-acc-mmlu
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A6000:2
 
@@ -10,12 +10,6 @@ start_time=$(date +%s)
 
 source "${CONDA_SH}"
 conda activate qwen35 || { echo "FATAL: qwen35 env missing on $(hostname)"; exit 1; }
-
-# Fail in ~5s with a clear message instead of ~1min into vLLM startup with a bare
-# KeyError -- see A6000-VARIANTS.md and job 60272, which hit exactly this on a node
-# whose qwen35 env had a transformers too old to recognize Qwen3.5-27B.
-# python -c "from transformers import AutoConfig; AutoConfig.for_model('qwen3_5')" \
-#     || { echo "FATAL: transformers on $(hostname) does not recognize model type qwen3_5 (needed for the Qwen/Qwen3.5-27B judge)"; exit 1; }
 
 export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
@@ -28,9 +22,6 @@ ACC_DIR=${CSR_WORK2}/output-analysis/gemma-teacher/csw-acc/global-mmlu/sw/Qwen/Q
 if [ -s "$ACC_DIR/accuracy-outputs.jsonl" ]; then
     echo "SKIP: reusing existing $ACC_DIR/accuracy-outputs.jsonl (the judge is stochastic at T=0.7, so a finished run is never overwritten -- remove it by hand to redo)"
 else
-    # Fail fast if the matching instance-lid leaf hasn't produced its
-    # csw-outputs.jsonl files yet (run
-    # shell/output-analysis/gemma-teacher/global-mmlu/instance-lid/sw/qwen3-8b.sh first).
     missing=0
     while IFS= read -r p; do
         [ -z "$p" ] && continue
@@ -46,8 +37,6 @@ else
 
     mkdir -p "$ACC_DIR"
 
-    # --full-path keeps the conditions distinguishable: all 4 inputs share the
-    # basename csw-outputs.jsonl.
     python scripts/concat_input_jsonl.py "$MANIFEST" \
         --output "$ACC_DIR/inputs.jsonl" \
         --full-path
@@ -67,7 +56,6 @@ else
         --task accuracy
 fi
 
-# --- langbridge ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/csw-outputs.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-langbridge.jsonl"
@@ -77,7 +65,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-langbridge.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/accuracy-outputs.jsonl"
 
-# --- native-bridge ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/csw-outputs.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-native-bridge.jsonl"
@@ -87,7 +74,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-native-bridge.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/accuracy-outputs.jsonl"
 
-# --- strategic-csw ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/csw-outputs.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-strategic-csw.jsonl"
@@ -97,7 +83,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-strategic-csw.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/accuracy-outputs.jsonl"
 
-# --- synthetic-csw ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/csw-outputs.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-synthetic-csw.jsonl"

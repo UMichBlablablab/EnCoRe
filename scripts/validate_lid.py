@@ -30,7 +30,6 @@ def main():
     print("Null rows:", merged.isnull().sum().sum())
     print(merged.iloc[0])
     
-    # check types
     print(type(merged.iloc[0]["lid_output"]))
     print(type(merged.iloc[0]["tgt"]))
     
@@ -52,7 +51,6 @@ def main():
         else:
             predicted_instance_lids[row["id"]] = predicted_instance_lids[row["id"]].union(row["predicted_lid"])
             
-    # compute accuracy
     correct = 0
     
     for sample in instance_lids_ref:

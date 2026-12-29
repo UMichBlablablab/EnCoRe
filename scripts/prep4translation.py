@@ -1,4 +1,3 @@
-# prep4translation.py
 # Usage: python scripts/prep4translation.py <input> <output> --target <target_field>
 import argparse
 import json

@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=qwen3-8b          # Job name                                                                               
+#SBATCH --job-name=qwen3-8b
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=10:00:00                   # Max wall time
+#SBATCH --time=10:00:00
 
 #SBATCH --gres=gpu:A6000:2
 
@@ -16,7 +16,6 @@ if [ -e "${CSR_WORK2}/Qwen3-8B/strategic-csw-sw-qwen3-8b-gemma-v14" ]; then echo
 
 start_time=$(date +%s)
 
-# Place CLI options before positional YAML to avoid HfArgumentParser unknown-keys errors
 llamafactory-cli train ${CSR_ROOT}/yaml/strategic-csw/sw/qwen3-8b-gemma.yaml
     
 end_time=$(date +%s)

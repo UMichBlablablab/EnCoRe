@@ -1,31 +1,28 @@
 #!/bin/bash
 # Build postprocessed-results-gemma-plus-noteacher/{global-mmlu,global-piqa}/ for
-# notebooks/pooled-lmer.R's --mmlu-dir/--piqa-dir: symlinks (no copies) to
-#   - the four recoded Gemma-demonstration files (Qwen3-8B, Swahili), and
-#   - the three recoded v13 Qwen3-8B Swahili conditions that use no teacher demonstrations
-#     (base, mt, pp), which the Gemma experiment shares rather than re-running.
-# Everything is read from the same recoded-v2 directories the paper's `final` fit used.
-#
-# Never overwrites: an existing link to the same source is left alone (so a rerun is a no-op);
-# any other existing file at a link path is an error. Every source is checked before anything
-# is linked.
+# notebooks/pooled-lmer.R's --mmlu-dir/--piqa-dir: symlinks (no copies) to - the four recoded
+# Gemma-demonstration files (Qwen3-8B, Swahili), and - the three recoded v13 Qwen3-8B Swahili
+# conditions that use no teacher demonstrations (base, mt, pp), which the Gemma experiment shares
+# rather than re-running.
 #
 # Usage (CPU, seconds): bash shell/output-analysis/gemma-teacher/link-no-teacher-conditions.sh
 #   ROOT=<repo root>  (default ${CSR_ROOT})
+#   OUT, GEMMA_MMLU, GEMMA_PIQA, V13_MMLU, V13_PIQA override the output / source directories
+#   (defaults below, under ROOT), e.g. to link the valid-responses-only copies (README,
+#   "Valid-Responses-Only Reruns").
 set -euo pipefail
 
 ROOT="${ROOT:-${CSR_ROOT}}"
-OUT="$ROOT/postprocessed-results-gemma-plus-noteacher"
+OUT="${OUT:-$ROOT/postprocessed-results-gemma-plus-noteacher}"
 
-GEMMA_MMLU="$ROOT/postprocessed-results-gemma-recoded-v2"
-GEMMA_PIQA="$ROOT/postprocessed-results-gemma-global-piqa-nonparallel-translated-instructions-recoded-v2"
-V13_MMLU="$ROOT/postprocessed-results-test-recoded-v2"
-V13_PIQA="$ROOT/postprocessed-results-global-piqa-nonparallel-translated-instructions-recoded-v2"
+GEMMA_MMLU="${GEMMA_MMLU:-$ROOT/postprocessed-results-gemma-recoded-v2}"
+GEMMA_PIQA="${GEMMA_PIQA:-$ROOT/postprocessed-results-gemma-global-piqa-nonparallel-translated-instructions-recoded-v2}"
+V13_MMLU="${V13_MMLU:-$ROOT/postprocessed-results-test-recoded-v2}"
+V13_PIQA="${V13_PIQA:-$ROOT/postprocessed-results-global-piqa-nonparallel-translated-instructions-recoded-v2}"
 
 GEMMA_STEMS=(langbridge native-bridge strategic-csw synthetic-csw)
 NO_TEACHER=(base mt pp)
 
-# "<dataset> <source path>" per line.
 sources=()
 for s in "${GEMMA_STEMS[@]}"; do
   sources+=("global-mmlu $GEMMA_MMLU/$s-sw-Qwen3-8B-gemma-test-v14-post.jsonl")

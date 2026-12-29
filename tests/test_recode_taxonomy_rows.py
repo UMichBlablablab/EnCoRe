@@ -1,14 +1,6 @@
-# test_recode_taxonomy_rows.py
-#
-# Covers scripts/recode_taxonomy_rows.py, which applies the SFT output-analysis
-# boundary coding (scripts/recode_csw_rows.py) to the taxonomy / CoRe corpus behind
-# the paper's Figure 2 (taxonomy-lmer/*-scored-lmer.jsonl). Differences from the SFT
-# directories that the driver has to handle:
-#   - each taxonomy file mixes 10 models, so there is no per-cell --model to key on;
-#     instance-level LID is looked up by sample_id across the three combined
-#     lid-outputs-postprocessed.jsonl files instead;
-#   - taxonomy "content" holds ONLY the thinking text (never "</think>"), and every
-#     trace has a final answer, so the truncation filter must be off.
+# Covers scripts/recode_taxonomy_rows.py, which applies the SFT output-analysis boundary coding
+# (scripts/recode_csw_rows.py) to the taxonomy / CoRe corpus behind the paper's Figure 2
+# (taxonomy-lmer/*-scored-lmer.jsonl).
 
 import json
 import math
@@ -31,8 +23,6 @@ def _read_jsonl(path):
     with open(str(path)) as f:
         return [json.loads(line) for line in f if line.strip()]
 
-
-# --- recode_file(drop_truncated=False) ---------------------------------------
 
 def test_recode_file_keeps_rows_without_think_tag_when_drop_truncated_false(tmp_path):
     post = tmp_path / "ar-scored-lmer.jsonl"
@@ -58,8 +48,6 @@ def test_recode_file_default_still_drops_rows_without_think_tag(tmp_path):
     assert recode_file(str(post), str(wl), {"r1": ["en"]}, language="ar", framing="native",
                        dest_path=str(dest)) == 0
 
-
-# --- load_taxonomy_instance_lid ----------------------------------------------
 
 def test_load_taxonomy_instance_lid_unions_files_by_sample_id(tmp_path):
     a = tmp_path / "a.jsonl"
@@ -89,8 +77,6 @@ def test_load_taxonomy_instance_lid_raises_on_conflicting_duplicate(tmp_path):
         load_taxonomy_instance_lid([str(a), str(b)])
 
 
-# --- recode_taxonomy_directory ---------------------------------------------------
-
 def _taxonomy_fixture(tmp_path):
     lmer_dir = tmp_path / "taxonomy-lmer"
     wl_dir = tmp_path / "fluency_output"
@@ -99,7 +85,6 @@ def _taxonomy_fixture(tmp_path):
         {"id": "Global MMLU Lite__m2__ar__q1", "content": "mixed", "language": "ar", "correct": False},
     ])
     _write_jsonl(wl_dir / "ar-word-lid.jsonl", [
-        # word-level disagrees (sees AR) but instance-level says monolingual EN
         {"id": "Global MMLU Lite__m1__ar__q1", "word_lids": ["EN", "AR", "EN"]},
         {"id": "Global MMLU Lite__m2__ar__q1", "word_lids": ["EN", "EN", "AR", "AR", "ZH"]},
     ])
@@ -119,13 +104,11 @@ def test_recode_taxonomy_directory_codes_every_row(tmp_path):
 
     assert total == 2
     mono, mixed = _read_jsonl(out_dir / "ar-scored-lmer.jsonl")
-    # monolingual override: instance-level EN wins over word-level
     assert mono["intra_reasoning_csw"] == 0
     assert mono["cmi"] == 0 and mono["i_index"] == 0
     assert math.isnan(mono["burstiness"])
-    assert mono["switch_prompt_reasoning"] == 1  # AR prompt -> EN reasoning
+    assert mono["switch_prompt_reasoning"] == 1
     assert mono["matrix"]["top_languages"] == ["EN"]
-    # code-switched: word-level first/last fallback (EN first, ZH last)
     assert mixed["intra_reasoning_csw"] == 1
     assert mixed["switch_prompt_reasoning"] == 1
     assert mixed["switch_reasoning_answer"] == 1

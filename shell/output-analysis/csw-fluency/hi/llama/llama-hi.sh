@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=llama-fl-hi       # Job name                                                                               
+#SBATCH --job-name=llama-fl-hi
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -15,10 +15,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
-
-# python scripts/concat_input_jsonl.py \
-#     shell/output-analysis/csw-fluency/hi/llama/llama-hi.txt \
-#     --output shell/output-analysis/csw-fluency/hi/llama/llama-hi.jsonl
 
 python scripts/lid.py \
     shell/output-analysis/csw-fluency/hi/llama/llama-hi.jsonl \
@@ -57,7 +53,6 @@ cat shell/output-analysis/csw-fluency/hi/llama/fluency-outputs.jsonl \
 cat shell/output-analysis/csw-fluency/hi/llama/fluency-outputs.jsonl \
     | grep csw-outputs-post-strategic-hi-llama-test-v13-updated.jsonl \
     > shell/output-analysis/csw-fluency/hi/llama/fluency-outputs-strategic.jsonl
-
 
 cat shell/output-analysis/csw-fluency/hi/llama/fluency-outputs.jsonl \
     | grep csw-outputs-post-synthetic-hi-llama-test-v13-updated.jsonl \

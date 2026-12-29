@@ -1,5 +1,4 @@
-# get_csw_metrics.py
-# Usage: python scripts/get_csw_metrics.py <input> 
+# Usage: python scripts/get_csw_metrics.py <input>
 import argparse
 import json
 import os
@@ -21,8 +20,6 @@ def cmi(lids: list) ->  float:
         u = lang_counts["INDEPENDENT"]
         del lang_counts["INDEPENDENT"]
 
-    # Eq. 1 (Das and Gambäck, 2014): CMI = 0 when n = u, i.e. every token is
-    # language-independent. lang_counts is empty in that case.
     if not lang_counts:
         return 0.0
 
@@ -32,10 +29,8 @@ def cmi(lids: list) ->  float:
     return cmi_value
 
 def m_index(lids: list) -> float:
-    """
-    p_j: proportion of words that are in language j
-    k: number of (real, non-INDEPENDENT) languages
-    """
+    """p_j: proportion of words that are in language j k: number of (real, non-INDEPENDENT)
+    languages"""
 
     k = len(set(lid for lid in lids if lid != "INDEPENDENT"))
 
@@ -48,8 +43,6 @@ def m_index(lids: list) -> float:
             lang_counts[lid] = 0
         lang_counts[lid] += 1
 
-    # Evenly distribute INDEPENDENT tokens across the k real languages
-    # (Barnett et al.'s suggestion).
     indep_toks = lang_counts.get("INDEPENDENT", 0)
     if indep_toks > 0:
         for lang in lang_counts:
@@ -64,16 +57,13 @@ def m_index(lids: list) -> float:
     return m_index_value
 
 def i_index(lids: list) -> float:
-    # as suggested by Guzman et al., ignore language-independent tags
     lids = [lid for lid in lids if lid != "INDEPENDENT"]
 
-    # n: number of tokens
     n = len(lids)
     
     if n <= 1:
         return 0
     
-    # s: number of language switches
     s = sum(1 for i in range(1, n) if lids[i] != lids[i-1])
     
     i_index_value = s / (n - 1)
@@ -81,14 +71,9 @@ def i_index(lids: list) -> float:
     return i_index_value
 
 def burstiness(lids: list) -> float:
-    # as suggested by Guzman et al., ignore language-independent tags
     lids = [lid for lid in lids if lid != "INDEPENDENT"]
     
-    # s_r = s.d. of language spans
-    # m_r = mean of language spans
     
-    # calculate language spans
-    # "span" = sequence of consecutive tokens in same language
     spans = []
     current_span = []
     for lid in lids:
@@ -100,19 +85,12 @@ def burstiness(lids: list) -> float:
     if current_span:
         spans.append(current_span)
 
-    # calculate s_r and m_r
     span_lengths = [len(span) for span in spans]
 
-    # <= 1 (not == 1): also covers the empty-input case (0 spans), which
-    # previously fell through to a ZeroDivisionError in the mean below instead
-    # of returning the NaN that an undefined/monolingual burstiness should be.
     if len(span_lengths) <= 1:
         return np.nan
 
     m_r = sum(span_lengths) / len(span_lengths)
-    # Population standard deviation (divide by n, not n-1): Goh & Barabási's
-    # burstiness/memory formulas are defined over the population of spans, not
-    # a sample drawn from some larger population.
     s_r = (sum((x - m_r) ** 2 for x in span_lengths) / len(span_lengths)) ** 0.5
 
     burstiness_value = (s_r - m_r) / (s_r + m_r)
@@ -162,13 +140,8 @@ def matrix(lids: list[str]) -> dict:
     }
     
 def memory(lids: list) -> float:
-    # as suggested by Guzman et al., ignore language-independent tags
     lids = [lid for lid in lids if lid != "INDEPENDENT"]
     
-    # n = number of language spans
-    # t = a given language span
-    # s1, m1 = s.d. and mean of language spans excluding the last
-    # s2, m2 = s.d. and mean of language spans excluding the first
 
     spans = []
     current_span = []
@@ -181,7 +154,6 @@ def memory(lids: list) -> float:
     if current_span:
         spans.append(current_span)
 
-    # calculate s_r and m_r
     span_lengths = [len(span) for span in spans]
     
     n = len(span_lengths)
@@ -192,10 +164,6 @@ def memory(lids: list) -> float:
     m1 = sum(span_lengths[:-1]) / (n - 1)
     m2 = sum(span_lengths[1:]) / (n - 1)
 
-    # Population standard deviation (divide by count, not count-1): with the
-    # sample-SD divisor this returned r * (n-2)/(n-1) instead of the Pearson
-    # correlation of consecutive span lengths that Eq. 6 defines -- shrinking
-    # memory toward 0 more the fewer spans a trace has.
     s1 = (sum((x - m1) ** 2 for x in span_lengths[:-1]) / len(span_lengths[:-1])) ** 0.5
     s2 = (sum((x - m2) ** 2 for x in span_lengths[1:]) / len(span_lengths[1:])) ** 0.5
 
@@ -209,11 +177,3 @@ def memory(lids: list) -> float:
     memory = (1 / (n - 1)) * summand
 
     return memory
-
-# NOTE: this module used to end with a TESTS list of worked Hinglish examples
-# from the CALCS paper (Srivastava & Singh, 2021) and a main() that printed each
-# metric next to that paper's reported value, for manual comparison. Real
-# regression tests, with expected values derived independently of that paper
-# (whose own worked examples are internally inconsistent -- see
-# tests/test_csw_metrics.py's module docstring), now live in
-# tests/test_csw_metrics.py.

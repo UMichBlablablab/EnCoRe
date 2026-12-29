@@ -1,6 +1,4 @@
-# filter_csw.py
-"""
-Filter code-switched reasoning demonstrations based on language IDs and token budget.
+"""Filter code-switched reasoning demonstrations based on language IDs and token budget.
 
 Usage Example:
     python filter_csw.py \\
@@ -47,7 +45,7 @@ def detect_reasoning_languages(example, lid_model):
                 labels, probabilities = lid_model.predict(line)
                 
                 for label, prob in zip(labels, probabilities):
-                    if prob > 0.3: # threshold from https://github.com/Cohere-Labs-Community/language-confusion/blob/main/compute_metrics.py
+                    if prob > 0.3:
                         lang = label.replace("__label__", "")
                         
                         languages.add(lang)
@@ -70,7 +68,6 @@ def filter_csw(input: list) -> list:
     return output
 
 def main(lids, demonstrations, data_output_dir, model, token_budget, exclude, language, debug, max_output_tokens):
-    # load input data
     lids_list, lids_sample_ids, demonstrations_list = [], [], []
     
     """

@@ -129,8 +129,6 @@ def main(language: str, n: int, p: float, outpath: str, include_path: str, exclu
         eval_dataset = gmmlu.map(construct_prompt_gmmlu, fn_kwargs={"language": language,
                                                             "prefixes_df": prefixes_df})
         
-        # evaluate_reasoning.py expects the following fields:
-        # src, id, dataset, src_lang, tgt_lang, tgt
         eval_dataset = eval_dataset.rename_column("prompt", "src")
         eval_dataset = eval_dataset.rename_column("sample_id", "id")
         eval_dataset = eval_dataset.rename_column("answer", "tgt")
@@ -175,8 +173,6 @@ def main(language: str, n: int, p: float, outpath: str, include_path: str, exclu
         
         eval_dataset = cmqa.map(construct_prompt_codemixqa)
         
-        # evaluate_reasoning.py expects the following fields:
-        # src, id, dataset, src_lang, tgt_lang, tgt
         eval_dataset = eval_dataset.rename_column("prompt", "src")
         eval_dataset = eval_dataset.rename_column("answer", "tgt")
         eval_dataset = eval_dataset.map(add_language, fn_kwargs={"language": language})

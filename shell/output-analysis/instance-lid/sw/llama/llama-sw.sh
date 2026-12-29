@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=llama-lid-sw        # Job name                                                                               
+#SBATCH --job-name=llama-lid-sw
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -16,14 +16,6 @@ export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
 
-# python scripts/concat_input_jsonl.py \
-#     shell/output-analysis/instance-lid/sw/llama/llama-sw.txt \
-#     --output shell/output-analysis/instance-lid/sw/llama/llama-sw.jsonl
-
-# --generator corrected 2026-09-25 from Qwen/Qwen3-8B (a copy-paste mislabel): this job
-# labels DeepSeek-R1-Distill-Llama-8B generations. lid.py only uses --generator to find the
-# </think> token, which all three models share, so outputs already written are unaffected.
-# See README.md, "Instance-level LID provenance notes".
 python scripts/lid.py \
     shell/output-analysis/instance-lid/sw/llama/llama-sw.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -49,11 +41,6 @@ cat shell/output-analysis/instance-lid/sw/llama/lid-outputs-processed.jsonl | \
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/sw/llama/lid-outputs-post-base-sw-llama-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/sw/llama/lid-outputs-post-base-sw-llama-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/baseline_eval/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/base-sw-llama-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/baseline_eval/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-post-base-sw-llama-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-ids.jsonl \
@@ -101,11 +88,6 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/sw/llama/lid-outputs-post-native-sw-llama-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/sw/llama/lid-outputs-post-native-sw-llama-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/native-bridge-sw-DeepSeek-R1-Distill-Llama-8B-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-post-native-sw-llama-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/native-bridge-sw-DeepSeek-R1-Distill-Llama-8B-test-v13.jsonl \
@@ -132,11 +114,6 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/sw/llama/lid-outputs-post-strategic-sw-llama-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/sw/llama/lid-outputs-post-strategic-sw-llama-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/strategic-csw-sw-llama-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-post-strategic-sw-llama-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/strategic-csw-sw-llama-test-v13.jsonl \
@@ -149,11 +126,6 @@ cat shell/output-analysis/instance-lid/sw/llama/lid-outputs-processed.jsonl | \
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/sw/llama/lid-outputs-post-synthetic-sw-llama-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/sw/llama/lid-outputs-post-synthetic-sw-llama-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/synthetic-csw-sw-DeepSeek-R1-Distill-Llama-8B-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-post-synthetic-sw-llama-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-ids.jsonl \

@@ -1,4 +1,3 @@
-# gather_csw.py
 # Usage: python scripts/gather_csw.py <input_lid> <input_demos> <output>
 import argparse
 import json

@@ -1,16 +1,6 @@
-# compile_global_piqa_accuracy.py
 # Compile per-item Global PIQA (nonparallel) accuracy across models, languages, and
-# training-intervention conditions into a tidy table, an accuracy summary, a LaTeX
-# table, and two figures (accuracy bars + parse rate).
-#
-# Row source: postprocessed-results-global-piqa-nonparallel/ (produced by
-#   scripts/prep_lmer_data.py -- see the leaf scripts under
-#   shell/output-analysis/global-piqa-nonparallel/prep-lmer/). Those files already carry
-#   the code-switching behavior fields (cmi, m_index, i_index, burstiness, memory,
-#   fluency_rating, accuracy_rating, train_exs, matrix) that
-#   notebooks/global-piqa-interventions-forest.R needs to match the formulas in
-#   notebooks/lme-model-final-final.Rmd -- so this script now writes those columns
-#   through into global_piqa_items.csv as well.
+# training-intervention conditions into a tidy table, an accuracy summary, a LaTeX table, and two
+# figures (accuracy bars + parse rate).
 #
 # Usage:
 #   python scripts/compile_global_piqa_accuracy.py
@@ -38,14 +28,10 @@ from statsmodels.stats.proportion import proportion_confint
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_POSTPROCESSED = os.path.join(REPO_ROOT, "postprocessed-results-global-piqa-nonparallel")
 DEFAULT_ROOT = os.path.expandvars("${CSR_WORK}/reasoning-behavior")
-# Raw eval jsonl files end with this; the translated-instructions variant uses
-# "global-piqa-nonparallel-translated-instructions.jsonl" (see --raw-glob-suffix).
 DEFAULT_RAW_SUFFIX = "global-piqa-nonparallel.jsonl"
 DEFAULT_RESULTS_DIR = os.path.join(REPO_ROOT, "results", "global-piqa")
 DEFAULT_FIGURES_DIR = os.path.join(REPO_ROOT, "figures", "global-piqa-interventions")
 
-# Directory name (on disk under sft_data/) -> paper condition label.
-# "baseline" is synthesized for files under baseline_eval/.
 CONDITION_LABELS = {
     "baseline": "Base reasoning model",
     "langbridge": "Fine-tune for reasoning in English",
@@ -55,11 +41,8 @@ CONDITION_LABELS = {
     "strategic-csw": "Fine-tune to perform strategically code-switched reasoning",
     "synthetic-csw": "Fine-tune to perform synthetically code-switched reasoning",
 }
-# Inverse mapping -- the postprocessed jsonl records carry the paper label directly
-# (in "condition"), not the on-disk directory slug.
 LABEL_TO_CONDITION = {v: k for k, v in CONDITION_LABELS.items()}
 
-# Fixed display order for tables/figures (baseline first, rest alphabetical by slug).
 CONDITION_ORDER = [
     "baseline",
     "langbridge",
@@ -81,8 +64,6 @@ LANGUAGE_ORDER = ["en", "hi", "id", "ms", "am", "ig", "sw", "yo"]
 
 EXPECTED_N_PER_CELL = 100
 
-# Raw-tree filenames that share the "*global-piqa-nonparallel.jsonl" suffix with the
-# actual eval result files but are not eval results (rating/LID/CSW artifacts).
 SKIP_PREFIXES = ("csw-", "accuracy-outputs-", "fluency-outputs-", "word-lid-", "output-lids")
 
 
@@ -96,14 +77,13 @@ def model_label_from_path(path):
 
 
 def find_raw_result_files(root, raw_suffix=DEFAULT_RAW_SUFFIX):
-    """Return {(condition_slug, language, model_short): path} for the eval result
-    files under baseline_eval/ and sft_data/, skipping rating/LID/CSW artifacts."""
+    """Return {(condition_slug, language, model_short): path} for the eval result files under
+    baseline_eval/ and sft_data/, skipping rating/LID/CSW artifacts."""
     found = {}
 
     for path in sorted(glob.glob(os.path.join(root, "baseline_eval", "*", "*", "*", "*" + raw_suffix))):
         if os.path.basename(path).startswith(SKIP_PREFIXES):
             continue
-        # baseline_eval/<lg>/<Org>/<Model>/<file>
         rel = os.path.relpath(path, os.path.join(root, "baseline_eval"))
         lang = rel.split(os.sep)[0]
         found[("baseline", lang, model_label_from_path(path))] = path
@@ -111,7 +91,6 @@ def find_raw_result_files(root, raw_suffix=DEFAULT_RAW_SUFFIX):
     for path in sorted(glob.glob(os.path.join(root, "sft_data", "*", "*", "*", "*", "*" + raw_suffix))):
         if os.path.basename(path).startswith(SKIP_PREFIXES):
             continue
-        # sft_data/<condition>/<lg>/<Org>/<Model>/<file>
         rel = os.path.relpath(path, os.path.join(root, "sft_data"))
         parts = rel.split(os.sep)
         condition, lang = parts[0], parts[1]
@@ -121,9 +100,9 @@ def find_raw_result_files(root, raw_suffix=DEFAULT_RAW_SUFFIX):
 
 
 def build_parsed_lookup(root, raw_suffix=DEFAULT_RAW_SUFFIX):
-    """Return ({(condition_slug, language, model_short, item_id): parsed_bool}, raw_cells)
-    from the raw eval jsonl under root, so parse rate can be joined back onto the
-    postprocessed rows (which already fold unparseable answers into correct=False)."""
+    """Return ({(condition_slug, language, model_short, item_id): parsed_bool}, raw_cells) from
+    the raw eval jsonl under root, so parse rate can be joined back onto the postprocessed
+    rows (which already fold unparseable answers into correct=False)."""
     raw_cells = find_raw_result_files(root, raw_suffix)
     lookup = {}
 
@@ -133,9 +112,6 @@ def build_parsed_lookup(root, raw_suffix=DEFAULT_RAW_SUFFIX):
 
         for r in lines:
             correct = r.get("correct")
-            # Bare `NaN` literals (not JSON `null`) mark unparseable answers; json.loads
-            # parses those as float('nan'), which is not None -- must check isnan
-            # explicitly (see the same caveat in scripts/prep_lmer_data.py).
             is_nan = isinstance(correct, float) and np.isnan(correct)
             parsed = not (correct is None or is_nan)
             lookup[(condition, lang, model_short, r["id"])] = parsed
@@ -173,8 +149,6 @@ def load_items(postprocessed_dir, root, raw_suffix=DEFAULT_RAW_SUFFIX):
     rows = []
     seen_cells = set()
     unmatched = 0
-    # Rows the raw file marks unparsed but the postprocessed file marks correct. See the
-    # guard after the loop.
     impossible = []
 
     for path in files:
@@ -248,12 +222,6 @@ def load_items(postprocessed_dir, root, raw_suffix=DEFAULT_RAW_SUFFIX):
                 )
             )
 
-    # Guard against joining one prompt variant's raw files onto the other variant's
-    # postprocessed files. Both variants share item ids (and their postprocessed
-    # filenames share an ending), so the join itself cannot tell them apart. But
-    # prep_lmer_data.py folds an unparseable answer into correct=False, so a row that
-    # is unparsed in the raw file and correct in the postprocessed file cannot come
-    # from a matching pair. Exits before main() writes anything.
     if impossible:
         examples = "; ".join("/".join(map(str, key)) for key in impossible[:3])
         sys.exit(
@@ -318,8 +286,6 @@ def report_missing_cells(summary, raw_cells):
     models = list(MODEL_DIR_TO_LABEL.values())
     have = set(zip(summary["condition"], summary["language"], summary["model"]))
 
-    # Expected language set per condition: baseline gets all 8 (incl. en); the
-    # rest get the 7 non-English intervention languages.
     non_en_langs = [l for l in LANGUAGE_ORDER if l != "en"]
 
     missing = []
@@ -338,8 +304,6 @@ def report_missing_cells(summary, raw_cells):
     else:
         print("=== No missing cells ===")
 
-    # Cells that exist in the raw --root tree but never made it into the postprocessed
-    # dir (e.g. never run through scripts/prep_lmer_data.py). Reported, not fixed here.
     if raw_cells:
         raw_only = sorted(set(raw_cells) - have)
         if raw_only:
@@ -352,7 +316,6 @@ def report_missing_cells(summary, raw_cells):
 
 def write_latex_table(summary, out_path):
     langs = [l for l in LANGUAGE_ORDER if l in summary["language"].unique()]
-    # One sub-table block per model, conditions as rows, languages as columns.
     models = [m for m in MODEL_DIR_TO_LABEL.values() if m in summary["model"].unique()]
 
     lines = []
@@ -410,15 +373,14 @@ def wilson_errbar(row, acc_col="acc_parsed", lo_col="acc_parsed_lo", hi_col="acc
     return max(lo, 0), max(hi, 0)
 
 
-# Categorical palette (validated colorblind-safe order), one hue per condition.
 CONDITION_COLORS = {
-    "baseline": "#2a78d6",           # blue
-    "langbridge": "#eb6834",          # orange
-    "mt": "#1baf7a",                  # aqua
-    "native-bridge": "#eda100",       # yellow
-    "strategic-csw": "#e87ba4",       # magenta
-    "synthetic-csw": "#4a3aa7",       # violet
-    "parallel-prompts": "#9a9a9a",    # gray -- incomplete condition, muted deliberately
+    "baseline": "#2a78d6",
+    "langbridge": "#eb6834",
+    "mt": "#1baf7a",
+    "native-bridge": "#eda100",
+    "strategic-csw": "#e87ba4",
+    "synthetic-csw": "#4a3aa7",
+    "parallel-prompts": "#9a9a9a",
 }
 
 
@@ -432,10 +394,8 @@ def plot_accuracy_bars(
     stem="global-piqa-accuracy-bars",
     title="Global PIQA (nonparallel) accuracy by condition, language, and model",
 ):
-    """Grouped bars (one panel per model, languages on x, one bar per condition) with
-    Wilson CI error bars. The defaults draw the Global PIQA figure; the keyword args
-    let other datasets reuse it (see scripts/plot_global_mmlu_accuracy_bars.py).
-    Writes <out_dir>/<stem>.{pdf,png} and returns the (closed) figure."""
+    """Grouped bars (one panel per model, languages on x, one bar per condition) with Wilson CI
+    error bars."""
     models = [m for m in MODEL_DIR_TO_LABEL.values() if m in summary["model"].unique()]
     langs = [l for l in LANGUAGE_ORDER if l in summary["language"].unique()]
     conditions = [c for c in CONDITION_ORDER if c in summary["condition"].unique()]

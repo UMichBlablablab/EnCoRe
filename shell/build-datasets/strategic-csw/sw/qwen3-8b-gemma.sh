@@ -1,4 +1,3 @@
-# Gemma-4 Swahili variant of strategic-csw/sw/qwen3-8b.sh (v14 data; see README, "Swahili strategic code-switching (Gemma-4)").
 if [ -e "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/v14" ]; then echo "Refusing to overwrite existing ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/v14" >&2; exit 1; fi
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HOME=${HF_HOME}

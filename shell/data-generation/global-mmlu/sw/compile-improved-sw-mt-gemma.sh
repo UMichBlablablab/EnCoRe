@@ -1,8 +1,6 @@
 #!/bin/bash
-# Step 3 of the Gemma Swahili MT post-processing pipeline: merge per-part Apertus
-# outputs, reassemble sentences into per-sample records, and attach metadata.
-# Run from the repo root after the improve_sw_mt_*_gemma*.sh jobs finish.
-# Login-node script, no Slurm. Refuses to overwrite any existing output.
+# Step 3 of the Gemma Swahili MT post-processing pipeline: merge per-part Apertus outputs,
+# reassemble sentences into per-sample records, and attach metadata.
 #
 # Usage: compile-improved-sw-mt-gemma.sh [--only {answers,cot,both}]   (default: both)
 #   answers  only the answers branch (feeds the langbridge builders)
@@ -11,9 +9,6 @@
 # CoT array is still going. The CoT branch requires ALL parts below to exist and fails before
 # writing anything otherwise: a bare `part*` glob would merge only the finished parts, and the
 # refuse-if-exists guard would then lock that truncated file in.
-#
-# BASE, PARSING_OUT and PYTHON can be overridden from the environment (used by
-# tests/test_compile_improved_sw_mt_gemma.py).
 set -euo pipefail
 
 BASE=${BASE:-${CSR_WORK}/reasoning-behavior/sft_data/langbridge}
@@ -25,7 +20,6 @@ COT=$SW/improved-sw-mt-cot-Apertus-70B-Instruct-2509-rr
 ANS=$SW/improved-sw-mt-answers-Apertus-70B-Instruct-2509-rr
 V=v14
 
-# Same order as PARTS in improve_sw_mt_cot_gemma{,_a6000}.sh.
 PARTS=(part0 part0-1 part0-2 part1 part1-1 part1-2 part2 part2-1 part2-2 part3 part3-1 part3-2 \
        part4 part4-1 part5 part5-1 part6 part6-1 part6-2 part6-3)
 
@@ -62,7 +56,6 @@ if [ "$DO_COT" = 1 ]; then
              "$COT_OUT" "$COT_LOG"; do
         refuse_if_exists "$f"
     done
-    # Check every part exists before writing anything.
     part_files=()
     for part in "${PARTS[@]}"; do
         f="$COT/$part/improved-mt-rr-outputs.jsonl"
@@ -81,8 +74,6 @@ if [ "$DO_ANS" = 1 ]; then
 fi
 
 outs=()
-# add_metadata2improved_mt.py joins sample_id -> id and DROPS unmatched rows; compare
-# row counts if the output is much smaller than the compiled input.
 if [ "$DO_COT" = 1 ]; then
     cat "${part_files[@]}" > "$COT/improved-mt-rr-outputs.jsonl"
     "$PYTHON" scripts/assemble_improved_mt.py \

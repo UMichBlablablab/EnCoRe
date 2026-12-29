@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=phi4-lid-id        # Job name                                                                               
+#SBATCH --job-name=phi4-lid-id
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=06:00:00                   # Max wall time
+#SBATCH --time=06:00:00
 
 #SBATCH --gres=gpu:A100:2
 
@@ -16,7 +16,6 @@ export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
 
-# Baseline
 python scripts/lid.py \
     postprocessed-results-test/base-id-phi4-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -31,7 +30,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# English-language reasoning
 python scripts/lid.py \
     postprocessed-results-test/langbridge-id-Phi-4-reasoning-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -46,7 +44,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# Machine translation
 python scripts/lid.py \
     postprocessed-results-test/phi-4-mt-id-reasoning-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -61,7 +58,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# Native-language reasoning
 python scripts/lid.py \
     postprocessed-results-test/native-bridge-id-Phi-4-reasoning-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -76,7 +72,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# Prompt translation
 python scripts/lid.py \
     postprocessed-results-test/phi-4-pp-id-reasoning-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -91,7 +86,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# Strategically code-switched reasoning
 python scripts/lid.py \
     postprocessed-results-test/strategic-csw-id-microsoft-Phi-4-reasoning-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \
@@ -106,7 +100,6 @@ python scripts/lid.py \
     --repetition_penalty 1.0 \
     --task lid
 
-# Synthetically code-switched reasoning
 python scripts/lid.py \
     postprocessed-results-test/synthetic-csw-id-Phi-4-reasoning-test-v13-post.jsonl \
     --model Qwen/Qwen3.5-27B \

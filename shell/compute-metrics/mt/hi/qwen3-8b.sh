@@ -4,8 +4,6 @@
 #     --model Qwen/Qwen3-8B \
 #     --language hi > ${CSR_ROOT}/parsing-out/mt/hi/mt-hi-Qwen3-8B-v10.txt
 
-# tail -n 10 ${CSR_ROOT}/parsing-out/mt/hi/mt-hi-Qwen3-8B-v10.txt
-
 python scripts/compute_metrics.py \
     --generations ${CSR_WORK}/reasoning-behavior/sft_data/mt/hi/Qwen/Qwen3-8B/reasoning-test/v13 \
     --output ${CSR_WORK}/reasoning-behavior/sft_data/mt/hi/Qwen/Qwen3-8B/mt-hi-Qwen3-8B-test-v13.jsonl \

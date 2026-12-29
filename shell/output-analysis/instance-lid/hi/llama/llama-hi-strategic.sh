@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=llama-lid-hi        # Job name                                                                               
+#SBATCH --job-name=llama-lid-hi
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -16,8 +16,6 @@ export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
 
-# accidentally included ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/hi/Qwen/Qwen3-8B/strategic-csw-hi-Qwen3-8B-test-v13.jsonl
-# need to patch in llama-hi-strategic.sh
 python scripts/lid.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/hi/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/strategic-csw-hi-llama-test-v13.jsonl \
     --model Qwen/Qwen3.5-27B \

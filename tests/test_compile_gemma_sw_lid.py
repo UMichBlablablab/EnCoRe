@@ -1,14 +1,6 @@
-# test_compile_gemma_sw_lid.py
-#
 # Tests for shell/data-generation/global-mmlu/sw/compile-gemma-sw-lid.sh, which merges the 20
 # lid-outputs.shard<i>of20.jsonl files written by the sw-lid-gemma-a6000.sh array and runs
 # scripts/postprocess_lid.py on the result.
-#
-# Why order matters: lid.py:shard_items splits the request list into CONTIGUOUS slices, and
-# postprocess_lid.py only unions LID codes over CONSECUTIVE rows sharing a sample_id. A bare
-# `cat lid-outputs.shard*of20.jsonl` glob is lexical (shard0, shard1, shard10, ..., shard19,
-# shard2, ...), which splits any sample straddling a shard boundary into two partial rows;
-# utils.add_lid then keeps only the first. The script must therefore concatenate numerically.
 import json
 import os
 import subprocess
@@ -60,7 +52,6 @@ def test_script_exists_and_is_strict():
 
 
 def test_shards_are_concatenated_in_numeric_not_lexical_order(tmp_path):
-    # With 11 shards a glob would put shard10 before shard2.
     _write_shards(tmp_path, 11)
     python, _ = _shim_python(tmp_path)
 
@@ -97,7 +88,6 @@ def test_refuses_to_overwrite_existing_outputs(tmp_path, existing):
     assert result.returncode != 0
     assert "Refusing to overwrite" in result.stderr
     assert (tmp_path / existing).read_text() == "precious\n"
-    # Nothing else may have been written or run either.
     assert not log.exists()
     other = {"lid-outputs.jsonl", "global-mmlu-lid.jsonl"} - {existing}
     assert not any((tmp_path / name).exists() for name in other)
@@ -134,8 +124,6 @@ def test_postprocess_unions_consecutive_rows_of_one_sample(tmp_path):
 
 
 def test_postprocess_splits_a_sample_whose_rows_are_not_consecutive(tmp_path):
-    # This is exactly what a lexically-ordered shard merge produces, and why the merge
-    # script has to be numeric: the sample comes back as two partial rows.
     rows = [
         {"sample_id": "a", "lid_output": "`en`"},
         {"sample_id": "b", "lid_output": "`en`"},

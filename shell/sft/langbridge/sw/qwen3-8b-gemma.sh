@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=qwen3-8b          # Job name                                                                               
+#SBATCH --job-name=qwen3-8b
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=08:00:00                   # Max wall time
+#SBATCH --time=08:00:00
 
 #SBATCH --gres=gpu:A6000:2
 export DISABLE_VERSION_CHECK=1
@@ -14,7 +14,6 @@ if [ -e "${CSR_WORK2}/Qwen3-8B/langbridge-sw-qwen3-8b-gemma-v14" ]; then echo "R
 
 start_time=$(date +%s)
 
-# Place CLI options before positional YAML to avoid HfArgumentParser unknown-keys errors
 llamafactory-cli train ${CSR_ROOT}/yaml/langbridge/sw/qwen3-8b-gemma.yaml
     
 end_time=$(date +%s)

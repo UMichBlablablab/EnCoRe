@@ -1,4 +1,7 @@
-# Usage: python evaluate_mmlu_prox_lite.py --model <model> --outdir <output_directory> --languages <language1> <language2> ... --tgt_lang <target_language> --lda_model_path <path_to_lda_model> --langvec_path <path_to_langvec> --batch_size <batch_size> --direct --debug --temperature <temperature> --top_p <top_p> --top_k <top_k> --max_tokens <max_tokens>
+# Usage: python evaluate_mmlu_prox_lite.py --model <model> --outdir <output_directory> --languages
+# <language1> <language2> ... --tgt_lang <target_language> --lda_model_path <path_to_lda_model>
+# --langvec_path <path_to_langvec> --batch_size <batch_size> --direct --debug --temperature
+# <temperature> --top_p <top_p> --top_k <top_k> --max_tokens <max_tokens>
 import argparse
 from datasets import load_dataset
 import json
@@ -8,9 +11,8 @@ import tqdm
 from transformers import AutoTokenizer
 from vllm import LLM, SamplingParams
 
-CACHE_DIR = os.path.expandvars("${HF_HOME}")  # Set your Hugging Face home directory
+CACHE_DIR = os.path.expandvars("${HF_HOME}")
 
-# https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-8B?chat_template=default&format=true
 DEFAULT_CHAT = """{%- if not add_generation_prompt is defined -%}
 	{%- set add_generation_prompt = false -%}
 {%- endif -%}
@@ -118,14 +120,9 @@ DIRECT_CHAT = """{%- if not add_generation_prompt is defined -%}
 	{{- "<｜tool▁outputs▁end｜>" -}}
 {%- endif -%}"""
 
-# You can see here that the MMLU_ProX creators use temperature = 0 and max_gen_toks = 2048 in their original evaluation: https://github.com/EleutherAI/lm-evaluation-harness/blob/main/lm_eval/tasks/mmlu_prox/en/_en_template_yaml
-# vllm docs: temperature = "zero means greedy sampling."
-# See transformers docs: https://huggingface.co/docs/transformers/en/main_classes/text_generation
 TEMPERATURE = 0
-MAX_TOKENS = 32768 # 2048 is the lm-evaluation-harness default
+MAX_TOKENS = 32768
 
-# Fillers for prompt template can be found at https://github.com/EleutherAI/lm-evaluation-harness/blob/main/lm_eval/tasks/mmlu_prox/lang_libs.py
-# They are copy-pasted from there below
 choices = [
     "A",
     "B",
@@ -492,7 +489,6 @@ NO_THINK = {"en": "Okay, I have finished thinking.",
             }
 
 def make_prompt(example, language, tgt_lang=""):
-    # Question introduction ("The following are multiple choice . . .")
     if tgt_lang != "":
         prompt = LANG_LIBS[tgt_lang][3].format(subject=LANG_SUBJECTS[tgt_lang][example["category"].replace(" ", "_")],
                                                ans_suffix=LANG_LIBS[tgt_lang][5].format("X"))
@@ -501,11 +497,9 @@ def make_prompt(example, language, tgt_lang=""):
                                             ans_suffix=LANG_LIBS[language][5].format("X"))
     prompt += "\n"
 
-    # "Question:" prefix
     prompt += LANG_LIBS[language][0]
     prompt += "\n"
 
-    # Question text
     prompt += example["question"]
     prompt += "\n"
     prompt += LANG_LIBS[language][1]
@@ -515,14 +509,12 @@ def make_prompt(example, language, tgt_lang=""):
             prompt += "({})".format(choices[i]) + ". " + example["option_{}".format(i)]
             prompt += "\n"
 
-    # "Answer: Let's think step by step."
     if tgt_lang != "":
         prompt += LANG_LIBS[tgt_lang][2]
     else:
         prompt += LANG_LIBS[language][2]
     prompt += " "
 
-    # "Reply in English."
     if tgt_lang != "":
         prompt += LANG_LIBS[tgt_lang][6]
 
@@ -537,7 +529,6 @@ def load_model(model):
 
     num_gpus = len(os.environ["CUDA_VISIBLE_DEVICES"].split(","))
 
-    # https://docs.vllm.ai/en/latest/api/vllm/config.html#vllm.config.ModelConfig.max_model_len
     return LLM(model=model, download_dir=CACHE_DIR, tensor_parallel_size=num_gpus)
 
 def get_response(model_str, model, tokenizer, inputs, direct, temperature, top_p, top_k, max_tokens, language=""):
@@ -549,7 +540,7 @@ def get_response(model_str, model, tokenizer, inputs, direct, temperature, top_p
         return get_response_gemma(model, tokenizer, inputs)
     elif model_str == "nvidia/Llama-3.1-Nemotron-Nano-8B-v1":
         return get_response_nemotron(model, tokenizer, inputs, direct, temperature, top_p, top_k, max_tokens)
-    elif model_str == "Qwen/Qwen3-30B-A3B-Thinking-2507": # formatted like DeepSeek inputs
+    elif model_str == "Qwen/Qwen3-30B-A3B-Thinking-2507":
         return get_response_deepseek_distill(model, tokenizer, inputs, direct, temperature, top_p, top_k, max_tokens, language)
     else:
         raise ValueError("Model not supported: {}".format(model_str))
@@ -564,7 +555,6 @@ def get_response_nemotron_itlc(tokenizer, inputs, batch_size, itlc, src, tgt, di
     for input in tqdm.tqdm(inputs):
         conversation = []
         
-        # system prompt controls whether thinking is on/off
         if direct:
             system_message = {"role": "system", "content": "detailed thinking off"}
 
@@ -578,10 +568,6 @@ def get_response_nemotron_itlc(tokenizer, inputs, batch_size, itlc, src, tgt, di
         conversation.append(user_message)
 
         if direct:
-            # https://huggingface.co/nvidia/Llama-3.1-Nemotron-Nano-8B-v1
-            # "For some prompts, even though thinking is disabled, the model emergently 
-            # prefers to think before responding. But if desired, the users can prevent 
-            # it by pre-filling the assistant response."
             prefill = {"role":"assistant", "content":"<think>\n</think>"}
 
             conversation.append(prefill)
@@ -605,7 +591,6 @@ def get_response_nemotron_itlc(tokenizer, inputs, batch_size, itlc, src, tgt, di
     return (prompts, completions)
 
 def get_response_nemotron(model, tokenizer, inputs, direct, max_tokens, temperature=1, top_p=1, top_k=-1):
-    # use vllm defaults: https://docs.vllm.ai/en/v0.6.4/dev/sampling_params.html
     sampling_params = SamplingParams(temperature=temperature, max_tokens=max_tokens, top_p=top_p, top_k=top_k)
 
     conversations = []
@@ -616,7 +601,6 @@ def get_response_nemotron(model, tokenizer, inputs, direct, max_tokens, temperat
     for input in tqdm.tqdm(inputs):
         conversation = []
         
-        # system prompt controls whether thinking is on/off
         if direct:
             system_message = {"role": "system", "content": "detailed thinking off"}
 
@@ -630,10 +614,6 @@ def get_response_nemotron(model, tokenizer, inputs, direct, max_tokens, temperat
         conversation.append(user_message)
 
         if direct:
-            # https://huggingface.co/nvidia/Llama-3.1-Nemotron-Nano-8B-v1
-            # "For some prompts, even though thinking is disabled, the model emergently 
-            # prefers to think before responding. But if desired, the users can prevent 
-            # it by pre-filling the assistant response."
             prefill = {"role":"assistant", "content":"<think>\n</think>"}
 
             conversation.append(prefill)
@@ -737,7 +717,6 @@ def get_response_deepseek_distill(model, tokenizer, inputs, direct, temperature,
         
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params,
@@ -816,14 +795,10 @@ def main(model_dir, output_dir, languages, temperature, top_p, top_k, max_tokens
         prompts, outputs = get_response(model_dir, llm, tokenizer, input_list, direct=False, language=language, 
                                         temperature=temperature, top_p=top_p, top_k=top_k, max_tokens=max_tokens)
     
-        # save outputs, including prompts
         save_outputs(prompts, outputs, sample_ids, file_prefixes)
 
 def save_outputs(prompts, outputs, sample_ids, output_dir):
-    # https://docs.vllm.ai/en/latest/models/generative_models.html?h=llm.chat#llmchat
     for prompt, output, id, path in tqdm.tqdm(zip(prompts, outputs, sample_ids, output_dir), total=len(sample_ids), desc="Saving outputs"):
-        # save the output to a file
-        # use the sample_id as the filename
         txt = ""
         if type(output) is not str:
             txt = output.outputs[0].text

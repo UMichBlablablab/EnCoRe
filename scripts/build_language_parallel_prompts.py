@@ -1,21 +1,11 @@
-# build_language_parallel_prompts.py
-"""
-Usage example:
-python build_language_parallel_prompts.py \
-    --data_output_dir ./output_data \
-    --language es \
-    --model deepseek-ai/DeepSeek-R1 \
-    --token_budget 100000 \
-    --max_out_tokens 2048
+"""Usage example:
+python build_language_parallel_prompts.py     --data_output_dir ./output_data     --language es
+--model deepseek-ai/DeepSeek-R1     --token_budget 100000     --max_out_tokens 2048
 
 With exclusion list:
-python build_language_parallel_prompts.py \
-    --data_output_dir ./output_data \
-    --language fr \
-    --model meta-llama/Llama-4-Scout-17B-16E-Instruct \
-    --token_budget 50000 \
-    --max_out_tokens 1024 \
-    --exclude path/to/exclude_ids.json
+python build_language_parallel_prompts.py     --data_output_dir ./output_data     --language fr
+--model meta-llama/Llama-4-Scout-17B-16E-Instruct     --token_budget 50000     --max_out_tokens
+1024     --exclude path/to/exclude_ids.json
 """
 import argparse
 from build_evaluation import filter_reasoning
@@ -43,7 +33,6 @@ def construct_prompt(example, language, model):
     
     answer = example["prompt_en"]
     
-    # fill empty thinking
     if model.startswith("deepseek-ai") or model == "microsoft/Phi-4-reasoning" or model.startswith("Qwen"):
         empty_thinking = "<think>\n\n</think>" 
     elif model == "mistralai/Ministral-3-14B-Reasoning-2512":
@@ -52,7 +41,6 @@ def construct_prompt(example, language, model):
     else:
         raise NotImplementedError("Please add empty thinking format for model: {}".format(model))
     
-    # rename to match expected LLaMA Factory fields: https://github.com/hiyouga/LLaMA-Factory/blob/main/data/README.md
     example["input"] = example["prompt"]
 
     example["output"] = empty_thinking + answer
@@ -88,16 +76,12 @@ def preprocess_function(example, tokenizer, model):
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    # https://huggingface.co/deepseek-ai/DeepSeek-R1
-    # https://huggingface.co/Qwen/Qwen3-4B-Thinking-2507
-    # https://huggingface.co/docs/transformers/main/chat_templating#model-training
     if model != "mistralai/Ministral-3-14B-Reasoning-2512":
         tokenized = tokenizer(example["formatted_in_chat"], 
                             text_target=example["formatted_out_chat"], 
                             truncation=True, 
                             padding=True)
 
-        # Merge tokenized outputs into the example dict
         for k, v in tokenized.items():
             example[k] = v
     else:
@@ -106,7 +90,6 @@ def preprocess_function(example, tokenizer, model):
                             truncation=True, 
                             padding=True)
 
-        # Merge tokenized outputs into the example dict
         for k, v in tokenized.items():
             example[k] = v
             

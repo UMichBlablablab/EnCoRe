@@ -1,41 +1,3 @@
-# evaluate_reasoning.py
-
-# Usage example:
-# python evaluate_reasoning.py \
-    # --model_path meta-llama/Llama-2-7b \
-        # --data_path /path/to/data \
-            # --temperature 0.7 \
-                # --top_p 0.9 \
-                    # --max_length 2048 \
-                        # --max_new_tokens 512 \
-                            # --output_dir /path/to/output \
-                                # --vllm
-# 
-# With LoRA weights:
-# python evaluate_reasoning.py \
-    # --model_path meta-llama/Llama-2-7b \
-        # --lora_path /path/to/lora \
-            # --data_path /path/to/data \
-                # --temperature 0.7 \
-                    # --top_p 0.9 \
-                        # --max_length 2048 \
-                            # --max_new_tokens 512 \
-                                # --output_dir /path/to/output \
-                                    # --vllm
-#
-# Using transformers backend with batch size:
-# python evaluate_reasoning.py \
-    # --model_path meta-llama/Llama-4-Scout-17B-16E-Instruct \
-        # --data_path /path/to/data \
-            # --temperature 0.7 \
-                # --top_p 0.9 \
-                    # --max_length 2048 \
-                        # --max_new_tokens 512 \
-                            # --output_dir /path/to/output \
-                                # --batch_size 8
-
-# reasoning data should have these features: ['id', 'dataset', 'src_lang', 'tgt_lang', 'src', 'tgt']
-
 import argparse
 from datasets import load_from_disk, load_dataset
 import evaluate_bbeh
@@ -51,22 +13,16 @@ from tokenizer_utils import load_tokenizer, vllm_tokenizer_kwargs, assert_llm_to
 from global_piqa_prompts import (build_global_piqa_nonparallel_prompt as _build_global_piqa_prompt,
                                  validate_instruction_language)
 
-CACHE_DIR = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models")  # Set your Hugging Face home directory
+CACHE_DIR = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models")
 os.environ["HF_HOME"] = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models")
 os.environ["HF_DATASETS_CACHE"] = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models")
 os.environ["HF_HUB_CACHE"] = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models")
 os.environ["VLLM_CACHE_ROOT"] = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models")
-# HF_TOKEN must be set in the environment for gated models (see env.example.sh).
 os.environ["TRANSFORMERS_VERBOSITY"] = "info"
 
 def save_outputs(prompts, inputs, outputs, sample_ids, output_dir, dataset, src_lang, tgt_lang, tgt,
                  instruction_language=None):
-    # https://docs.vllm.ai/en/latest/models/generative_models.html?h=llm.chat#llmchat
-    # "input" includes special chat formatting
-    # "prompt" is the raw text prompt without chat formatting
     for prompt, input, output, id, path, ds, sl, tgl, ttggtt in tqdm.tqdm(zip(prompts, inputs, outputs, sample_ids, output_dir, dataset, src_lang, tgt_lang, tgt), total=len(sample_ids), desc="Saving outputs"):
-        # save the output to a file
-        # use the sample_id as the filename
         txt = ""
         if not isinstance(output, str):
             txt = output.outputs[0].text
@@ -80,13 +36,11 @@ def save_outputs(prompts, inputs, outputs, sample_ids, output_dir, dataset, src_
             os.makedirs(path)
         
         if "/test/" in id:
-            id = id.split("/")[-1]  # use only the last part of the id as filename
+            id = id.split("/")[-1]
             
         record = {"prompt": prompt, "input": input, "content": txt,
                   "dataset": ds, "src_lang": sl, "tgt_lang": tgl, "tgt": ttggtt}
         if instruction_language is not None:
-            # only written for the translated-instructions variant, so re-running an
-            # existing launcher still produces byte-identical files
             record["instruction_language"] = instruction_language
 
         with open(f"{path}/{id}.json", "w", encoding="utf8") as f:
@@ -104,13 +58,10 @@ def get_response_lora(model_str, model, tokenizer, inputs, lora_path, temperatur
     elif model_str == "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B":
         return get_response_lora_deepseek_distill(model, tokenizer, inputs, lora_path, temperature, top_p, top_k, min_p, max_new_tokens)
     elif model_str == "Qwen/Qwen3-4B-Thinking-2507":
-        # formatted like DeepSeek models
         return get_response_lora_deepseek_distill(model, tokenizer, inputs, lora_path, temperature, top_p, top_k, min_p, max_new_tokens)
     elif model_str == "Qwen/Qwen3-8B":
-        # formatted like DeepSeek models
         return get_response_lora_deepseek_distill(model, tokenizer, inputs, lora_path, temperature, top_p, top_k, min_p, max_new_tokens)
     elif model_str == "microsoft/Phi-4-reasoning":
-        # formatted like DeepSeek models
         return get_response_lora_deepseek_distill(model, tokenizer, inputs, lora_path, temperature, top_p, top_k, min_p, max_new_tokens)
     else:
         raise ValueError("Model not supported: {}".format(model_str))
@@ -138,7 +89,6 @@ def get_response_lora_deepseek_distill(model, tokenizer, inputs, lora_path, temp
                             add_generation_prompt=True,)
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params,
@@ -201,11 +151,9 @@ def evaluate_vllm_gmmlu(lora_path, model, data, output_dir, temperature, top_p, 
         inputs, outputs = get_response_lora(model, llm, tokenizer, input_list, lora_path, temperature=temperature, 
                                             top_p=top_p, top_k=top_k, min_p=min_p, max_new_tokens=max_new_tokens)
 
-    # save outputs, including prompts
     save_outputs(input_list, inputs, outputs, sample_ids, file_prefixes, dataset, src_lang, tgt_lang, tgt)
     
 def build_global_piqa_nonparallel_prompt(prompt, solution0, solution1, answer_letter, instruction_language=None):
-    # template lives in global_piqa_prompts.py; instruction_language=None is the original English
     return _build_global_piqa_prompt(prompt, solution0, solution1, answer_letter,
                                      instruction_language=instruction_language)
 
@@ -265,11 +213,8 @@ def evaluate_vllm_global_piqa_nonparallel(lora_path, model, language, output_dir
 
     print("Saving prompts")
     for i in tqdm.tqdm(range(len(data))):
-        # make two entries, one for "local" and one for English
-        # match correct option back to letter of choice
         label = data[i]["label"]
             
-        # local
         prompt = build_global_piqa_nonparallel_prompt(prompt=data[i]["prompt"],
                                                       solution0=data[i]["solution0"],
                                                       solution1=data[i]["solution1"],
@@ -296,7 +241,6 @@ def evaluate_vllm_global_piqa_nonparallel(lora_path, model, language, output_dir
         inputs, outputs = get_response_lora(model, llm, tokenizer, input_list, lora_path, temperature=temperature, 
                                             top_p=top_p, top_k=top_k, min_p=min_p, max_new_tokens=max_new_tokens)
 
-    # save outputs, including prompts
     save_outputs(input_list, inputs, outputs, sample_ids, file_prefixes, dataset, src_lang, tgt_lang, tgt,
                  instruction_language=instruction_language)
     
@@ -335,8 +279,6 @@ def evaluate_vllm_macaron(lora_path, model, language, output_dir, temperature, t
 
     print("Saving prompts")
     for i in tqdm.tqdm(range(len(data))):
-        # make two entries, one for "local" and one for English
-        # match correct option back to letter of choice
         correct_letter = "" 
         if data[i]["correct_option"] == data[i]["option1"]:
             correct_letter = "A"
@@ -347,7 +289,6 @@ def evaluate_vllm_macaron(lora_path, model, language, output_dir, temperature, t
         else:
             correct_letter = "D"
             
-        # english
         prompt = build_macaron_prompt(data[i]["english_question"], 
                                       data[i]["english_option1"], data[i]["english_option2"], data[i]["english_option3"], 
                                       data[i]["english_option4"])
@@ -362,7 +303,6 @@ def evaluate_vllm_macaron(lora_path, model, language, output_dir, temperature, t
 
         file_prefixes.append(file_prefix)
         
-        # local
         prompt = build_macaron_prompt(data[i]["question"], 
                                       data[i]["option1"], data[i]["option2"], data[i]["option3"], data[i]["option4"])
         input_list.append(prompt)
@@ -386,7 +326,6 @@ def evaluate_vllm_macaron(lora_path, model, language, output_dir, temperature, t
         inputs, outputs = get_response_lora(model, llm, tokenizer, input_list, lora_path, temperature=temperature, 
                                             top_p=top_p, top_k=top_k, min_p=min_p, max_new_tokens=max_new_tokens)
 
-    # save outputs, including prompts
     save_outputs(input_list, inputs, outputs, sample_ids, file_prefixes, dataset, src_lang, tgt_lang, tgt)
     
 def evaluate_transformers(lora_path, model, data, output_dir, temperature, top_p, top_k, min_p, max_length, 
@@ -397,8 +336,6 @@ def evaluate_transformers(lora_path, model, data, output_dir, temperature, top_p
     else:
         raise NotImplementedError("Transformers evaluation currently requires GPU support.")
     
-    # load model, potentially with LoRA weights
-    # load tokenizer
     tokenizer = None
     
     if lora_path is None:
@@ -478,7 +415,6 @@ def evaluate_transformers(lora_path, model, data, output_dir, temperature, top_p
         else:
             raise NotImplementedError("Unsupported model for transformers evaluation: {}".format(model))
         
-    # load data
     print("Loading reasoning data")
     data = load_from_disk(data)
 
@@ -503,8 +439,6 @@ def evaluate_transformers(lora_path, model, data, output_dir, temperature, top_p
 
         file_prefixes.append(file_prefix)
     
-    # generate responses
-    # save outputs
     print("Generating responses")
     
     outputs = []
@@ -520,8 +454,6 @@ def evaluate_transformers(lora_path, model, data, output_dir, temperature, top_p
         generate_ids = None
         
         if top_k == -1:
-            # https://huggingface.co/blog/how-to-generate
-            # deactivate top_k by setting to 0 with transformers backend
             top_k = 0
             
         do_sample = True
@@ -550,7 +482,7 @@ def evaluate_transformers(lora_path, model, data, output_dir, temperature, top_p
         
         outputs.extend(batch_outputs)
         
-    chats = [""]*len(outputs)  # placeholder, not used in this context
+    chats = [""]*len(outputs)
     
     save_outputs(input_list, chats, outputs, sample_ids, file_prefixes, dataset, src_lang, tgt_lang, tgt)
     

@@ -45,8 +45,7 @@ POSTFIX_TEMPLATES = {"am": "እባኮትን ደረጃ በደረጃ ያስቡ እ
 client = None
 
 def get_client():
-    """Returns the DeepSeek API client, creating it on first use. The key is only needed here,
-    so the prompt helpers in this module can be imported without it."""
+    """Returns the DeepSeek API client, creating it on first use."""
     global client
     if client is None:
         api_key = API_KEY or os.getenv("OPENAI_API_KEY")
@@ -91,20 +90,9 @@ def save_prompt(prompt, fp):
     """
 
 def construct_prompt(example, language, prefixes_df):
-    """
-    https://arxiv.org/pdf/2009.03300
-    We begin each
-    prompt with “The following are multiple choice
-    questions (with answers) about [subject].” For
-    zero-shot evaluation, we append the question to
-    the prompt. For few-shot evaluation, we add up
-    to 5 demonstration examples with answers to
-    the prompt before appending the question. All
-    prompts end with “Answer: ”. 
-
-    types of Chinese multiple choice questions: 
-    https://zh.wikipedia.org/zh-cn/%E9%81%B8%E6%93%87%E9%A1%8C#%E5%8D%95%E9%A1%B9%E9%80%89%E6%8B%A9%E9%A2%98
-    """
+    """https://arxiv.org/pdf/2009.03300 We begin each prompt with “The following are multiple
+    choice questions (with answers) about [subject].” For zero-shot evaluation, we append
+    the question to the prompt."""
     if example["question"] is None:
         example["prompt"] = ""
 
@@ -135,15 +123,9 @@ def construct_prompt(example, language, prefixes_df):
     return example
 
 def main(languages, output_dir):
-    # load SUBJECTS as pandas dataframe and then convert to dictionary
-    # PROMPTS has raw, en, zh, Validated, and Original fields
-    # SUBJECTS is a dictionary with keys as languages and values as dictionaries
-    # the nested dictionaries have keys as subjects and values as translations
-    # {"en": {"abstract_algebra": "abstract algebra" . . . }}
     subjects_df = pd.read_csv(PROMPTS)
     subjects = {"en": dict(zip(subjects_df["raw"], subjects_df["en"])),
                 "zh": dict(zip(subjects_df["raw"], subjects_df["zh"]))}
-    # load dataset splits by language
     splits_by_lang = dict()
 
     for language in languages:
@@ -161,10 +143,6 @@ def main(languages, output_dir):
             if not os.path.exists(file_prefix):
                 os.makedirs(file_prefix)
 
-            # check if the file already exists
-            # if it does, skip the example
-            # if not, save the prompt and get the response
-            # and save the response
             if not os.path.exists(f"{output_dir}/{language}/{ex['sample_id']}.txt"):
                 try:
                     save_prompt(ex["prompt"], f"{output_dir}/{language}/{ex['sample_id']}.txt")
@@ -190,10 +168,8 @@ def main(languages, output_dir):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Global MMLU Pilot")
-    # add argument that takes list of language splits to process
     parser.add_argument("--languages", nargs="+", help="List of language splits to process, e.g. --languages en zh")
     parser.add_argument("--output_dir", type=str, help="Output directory to save prompts and responses")
     args = parser.parse_args()
 
     main(args.languages, args.output_dir)
-

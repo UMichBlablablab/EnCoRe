@@ -1,4 +1,3 @@
-# gemini_gmmlu.py
 # Usage:
 #   python gemini_gmmlu.py \
 #     --language <language> \
@@ -16,93 +15,10 @@
 #     --output_uri gs://my-bucket/responses/ \
 #     --temp 0.0 --top_p 0.95 --top_k 40 --max_toks 256
 
-""" Gemini request format:
-{
-  "cachedContent": string,
-  "contents": [
-    {
-      "role": string,
-      "parts": [
-        {
-          // Union field data can be only one of the following:
-          "text": string,
-          "inlineData": {
-            "mimeType": string,
-            "data": string
-          },
-          "fileData": {
-            "mimeType": string,
-            "fileUri": string
-          },
-          // End of list of possible types for union field data.
-
-          "videoMetadata": {
-            "startOffset": {
-              "seconds": integer,
-              "nanos": integer
-            },
-            "endOffset": {
-              "seconds": integer,
-              "nanos": integer
-            },
-            "fps": double
-          }
-        }
-      ]
-    }
-  ],
-  "systemInstruction": {
-    "role": string,
-    "parts": [
-      {
-        "text": string
-      }
-    ]
-  },
-  "tools": [
-    {
-      "functionDeclarations": [
-        {
-          "name": string,
-          "description": string,
-          "parameters": {
-            object (OpenAPI Object Schema)
-          }
-        }
-      ]
-    }
-  ],
-  "safetySettings": [
-    {
-      "category": enum (HarmCategory),
-      "threshold": enum (HarmBlockThreshold)
-    }
-  ],
-  "generationConfig": {
-    "temperature": number,
-    "topP": number,
-    "topK": number,
-    "candidateCount": integer,
-    "maxOutputTokens": integer,
-    "presencePenalty": float,
-    "frequencyPenalty": float,
-    "stopSequences": [
-      string
-    ],
-    "responseMimeType": string,
-    "responseSchema": schema,
-    "seed": integer,
-    "responseLogprobs": boolean,
-    "logprobs": integer,
-    "audioTimestamp": boolean,
-    "thinkingConfig": {
-      "thinkingBudget": integer
-    }
-  },
-  "labels": {
-    string: string
-  }
-}
+"""Gemini request format: { "cachedContent": string, "contents": [ { "role": string, "parts": [ {
+// Union field data can be only one of the following: "text": string, "inlineData": {
+"mimeType": string, "data": string }, "fileData": { "mimeType": string, "fileUri": string }, //
+End of list of possible types for union field data.
 """
 import argparse
 from datasets import load_dataset, Dataset
@@ -133,12 +49,9 @@ def upload_blob(bucket_name, source_file_name, destination_blob_name):
     bucket = storage_client.bucket(bucket_name)
     blob = bucket.blob(destination_blob_name)
 
-    # Try uploading with precondition "if_generation_match=0" (fail if object exists)
-    # If the object already exists, retry without the precondition (overwrite).
     try:
         blob.upload_from_filename(source_file_name, if_generation_match=0)
     except PreconditionFailed:
-        # object exists; overwrite by retrying upload without precondition
         print(f"Precondition failed: {destination_blob_name} already exists in bucket {bucket_name}. Overwriting.")
         blob.upload_from_filename(source_file_name)
 
@@ -154,7 +67,6 @@ def main(language: str, requests_save_path: str, requests_load_path: str, output
         
         full = load_dataset("CohereLabs/Global-MMLU", language, split="test")
         
-        # filter out Global MMLU Lite IDs from Global MMLU data to avoid duplicates
         lite_ids = set(lite["sample_id"])
         
         ds = full.filter(lambda x: x["sample_id"] not in lite_ids)
@@ -166,7 +78,6 @@ def main(language: str, requests_save_path: str, requests_load_path: str, output
         if debug:
             ds = ds[:10]
             
-        # ensure that ds is a Dataset object
         
         if not isinstance(ds, Dataset):
             ds = Dataset.from_dict(ds)
@@ -178,7 +89,6 @@ def main(language: str, requests_save_path: str, requests_load_path: str, output
     else:
         ds = load_dataset("json", data_files=requests_load_path, )["train"]
     
-    # build requests, save locally, and upload to cloud
     requests = []
     
     config = {"temperature": temp,
@@ -195,15 +105,12 @@ def main(language: str, requests_save_path: str, requests_load_path: str, output
         for req in requests:
             f.write(json.dumps(req) + "\n")
     
-    # get responses and save to file
     client = genai.Client(http_options=HttpOptions(api_version="v1"))
     
-    # Normalize output_uri and construct bucket + object path robustly
     out = output_uri.rstrip("/")
     if out.startswith("gs://"):
         gcs_path = out[len("gs://"):]
     else:
-        # If user passed bucket/path without gs://, accept it but warn
         gcs_path = out
 
     parts = gcs_path.split("/", 1)
@@ -211,12 +118,10 @@ def main(language: str, requests_save_path: str, requests_load_path: str, output
     prefix = parts[1] if len(parts) > 1 else ""
     destination_blob = f"{prefix}/requests.jsonl" if prefix else "requests.jsonl"
 
-    # upload requests.jsonl to the bucket at the computed destination
     upload_blob(bucket_name=bucket,
                 source_file_name=requests_save_path,
                 destination_blob_name=destination_blob)
 
-    # pass a proper gs:// URI to genai
     src_uri = f"gs://{bucket}/{destination_blob}"
 
     job = client.batches.create(model="gemini-2.5-flash",

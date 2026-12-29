@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=phi4-acc-yo-ti        # Job name
+#SBATCH --job-name=phi4-acc-yo-ti
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -20,9 +20,6 @@ MANIFEST=shell/output-analysis/global-piqa-nonparallel-translated-instructions/c
 ACC_DIR=${CSR_WORK}/reasoning-behavior/csw-acc/global-piqa-nonparallel-translated-instructions/yo/microsoft/Phi-4-reasoning
 
 if [ "${SKIP_ACC:-0}" -ne 1 ]; then
-    # Fail fast if the matching instance-lid leaf hasn't produced its 7 gathered
-    # CSW outputs yet (run
-    # shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid/yo/phi4.sh first).
     missing=0
     while IFS= read -r p; do
         [ -z "$p" ] && continue
@@ -38,8 +35,6 @@ if [ "${SKIP_ACC:-0}" -ne 1 ]; then
 
     mkdir -p "$ACC_DIR"
 
-    # --full-path keeps the conditions distinguishable: all 7 inputs share the
-    # basename csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl.
     python scripts/concat_input_jsonl.py "$MANIFEST" \
         --output "$ACC_DIR/inputs.jsonl" \
         --full-path
@@ -65,7 +60,6 @@ else
     fi
 fi
 
-# --- baseline ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/baseline_eval/yo/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-baseline.jsonl"
@@ -75,7 +69,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-baseline.jsonl" \
     "${CSR_WORK}/reasoning-behavior/baseline_eval/yo/microsoft/Phi-4-reasoning/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- langbridge ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/langbridge/yo/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-langbridge.jsonl"
@@ -85,7 +78,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-langbridge.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/langbridge/yo/microsoft/Phi-4-reasoning/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- mt ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/mt/yo/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-mt.jsonl"
@@ -95,7 +87,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-mt.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/mt/yo/microsoft/Phi-4-reasoning/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- native-bridge ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/yo/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-native-langbridge.jsonl"
@@ -105,7 +96,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-native-langbridge.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/yo/microsoft/Phi-4-reasoning/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- parallel-prompts ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/yo/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-parallel-prompts.jsonl"
@@ -115,7 +105,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-parallel-prompts.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/yo/microsoft/Phi-4-reasoning/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- strategic-csw ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/yo/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-strategic-csw.jsonl"
@@ -125,7 +114,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-strategic-csw.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/yo/microsoft/Phi-4-reasoning/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- synthetic-csw ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/yo/microsoft/Phi-4-reasoning/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-synthetic-csw.jsonl"

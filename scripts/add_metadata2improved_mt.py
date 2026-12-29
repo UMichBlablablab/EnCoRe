@@ -1,31 +1,6 @@
 # Usage: python scripts/add_metadata2improved_mt.py <mt-output> <meta> <output>
-"""
-Fields in improved MT output:
-{
-    "sample_id": "professional_law/test/1394",
-    "original_txt": "...",
-    "mt_txt": "...",
-    "improved_mt_txt": "..."
-}
-
-Additional metadata to add:
-{
-    "model": "Qwen3-Next-80B-A3B-Thinking",
-    "dataset": "Global MMLU",
-    "language": "en",
-    "input": "...",
-    "prompt": "",
-    "formatted_steps": [...],
-    "id": "conceptual_physics/test/72",
-    "step_id": [...],
-    "thinking": "...",
-    "answer": "...",
-    "score": true,
-    "sentences": [...],
-    "formatting": [...],
-    "formatting_idxs": [...],
-    "translation": "..."
-}
+"""Fields in improved MT output: { "sample_id": "professional_law/test/1394", "original_txt":
+"...", "mt_txt": "...", "improved_mt_txt": "..." }
 """
 import argparse
 import json
@@ -33,7 +8,6 @@ import tqdm
 
 def main(input, metadata, output):
 
-    # Load metadata into dict keyed by id
     meta = {}
     with open(metadata) as f:
         for line in tqdm.tqdm(f, desc="Loading metadata"):

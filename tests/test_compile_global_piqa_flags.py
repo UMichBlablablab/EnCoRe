@@ -1,10 +1,7 @@
-# test_compile_global_piqa_flags.py
-#
 # scripts/compile_global_piqa_accuracy.py gained --raw-glob-suffix, --results-dir and
-# --figures-dir so the translated-instructions variant can be compiled without touching
-# the committed paper outputs (results/global-piqa/, figures/global-piqa-interventions/)
-# and without its raw files colliding with the existing (condition, language, model)
-# cells. All three default to the old behavior.
+# --figures-dir so the translated-instructions variant can be compiled without touching the
+# committed paper outputs (results/global-piqa/, figures/global-piqa-interventions/) and without
+# its raw files colliding with the existing (condition, language, model) cells.
 import json
 import os
 
@@ -69,18 +66,10 @@ def test_main_writes_only_under_the_given_dirs(tmp_path, monkeypatch):
     assert list(figures.glob("*.pdf"))
 
 
-# --- Guard: the raw files joined for parse rate must belong to the postprocessed variant ---
-#
-# Both prompt variants share item ids and their postprocessed files share a filename
-# ending, so pointing --postprocessed at one variant while --raw-glob-suffix selects the
-# other joins silently. prep_lmer_data.py folds an unparseable answer into
-# correct=False, so "unparsed in raw, correct in postprocessed" proves a wrong pairing.
-
 def _variant_run(tmp_path, monkeypatch, raw_correct, post_correct):
     """One baseline sw Qwen3-8B cell with a single item; returns (results, figures)."""
     model_dir = tmp_path / "root" / "baseline_eval" / "sw" / "Qwen" / "Qwen3-8B"
     model_dir.mkdir(parents=True)
-    # Bare NaN literal, exactly as the eval scripts write an unparseable answer.
     (model_dir / LEGACY).write_text('{"id": "item-0", "correct": %s}\n' % raw_correct)
     post = tmp_path / "post"
     post.mkdir()

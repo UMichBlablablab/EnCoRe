@@ -2,8 +2,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 
-# Phi 4 reasoning
-## English-language reasoning
 python scripts/prep_lmer_data.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/microsoft/Phi-4-reasoning/langbridge-ms-Phi-4-reasoning-test-v13-global-piqa-nonparallel-translated-instructions.jsonl \
     postprocessed-results-global-piqa-nonparallel-translated-instructions/langbridge-ms-Phi-4-reasoning-test-v13-global-piqa-nonparallel-post.jsonl \
