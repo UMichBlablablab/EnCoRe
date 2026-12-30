@@ -38,45 +38,6 @@
 #     --quadrigram_cutoff 10 \
 #     --token_quadrigram_cutoff 10
 
-# python scripts/filter_translations.py \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-cot-Apertus-70B-Instruct-2509-rr-with-meta.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-cot-Apertus-70B-Instruct-2509-rr-with-meta-filtered-v12.jsonl \
-#     --bad ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-cot-Apertus-70B-Instruct-2509-rr-with-meta-bad-v12.jsonl \
-#     --field improved_mt_txt \
-#     --max_repeats 10 \
-#     --quadrigram_cutoff 10 \
-#     --token_quadrigram_cutoff 10
-
-# python scripts/filter_translations.py \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-answers-Apertus-70B-Instruct-2509-rr-with-meta.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-answers-Apertus-70B-Instruct-2509-rr-with-meta-filtered-v12.jsonl \
-#     --bad ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-answers-Apertus-70B-Instruct-2509-rr-with-meta-bad-v12.jsonl \
-#     --field improved_mt_txt \
-#     --max_repeats 10 \
-#     --quadrigram_cutoff 10 \
-#     --token_quadrigram_cutoff 10
-
-# python scripts/filter_translations.py \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-cot-Apertus-70B-Instruct-2509-rr-with-meta-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-cot-Apertus-70B-Instruct-2509-rr-with-meta-filtered-v13.jsonl \
-#     --bad ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-cot-Apertus-70B-Instruct-2509-rr-with-meta-bad-v13.jsonl \
-#     --field improved_mt_txt \
-#     --max_repeats 10 \
-#     --quadrigram_cutoff 10 \
-#     --token_quadrigram_cutoff 10
-#
-# python scripts/filter_translations.py \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-answers-Apertus-70B-Instruct-2509-rr-with-meta-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-answers-Apertus-70B-Instruct-2509-rr-with-meta-filtered-v13.jsonl \
-#     --bad ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-sw-mt-answers-Apertus-70B-Instruct-2509-rr-with-meta-bad-v13.jsonl \
-#     --field improved_mt_txt \
-#     --max_repeats 10 \
-#     --quadrigram_cutoff 10 \
-#     --token_quadrigram_cutoff 10
-# ---- v14 filter (live code) ----
-# Usage: filter-sw-mt-outputs-gemma.sh [--only {answers,cot,both}]   (default: both)
-# BASE and PYTHON can be overridden from the environment (used by
-# tests/test_compile_improved_sw_mt_gemma.py).
 set -euo pipefail
 
 BASE=${BASE:-${CSR_WORK}/reasoning-behavior/sft_data/langbridge}

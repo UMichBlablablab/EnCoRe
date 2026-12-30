@@ -1,4 +1,5 @@
-# python prep_classification_data.py --input_file <input_parquet> --output_file <output_jsonl> --stratum_size <stratum_size> --exclude <exclude_list>
+# python prep_classification_data.py --input_file <input_parquet> --output_file <output_jsonl>
+# --stratum_size <stratum_size> --exclude <exclude_list>
 # input_file CSV should have fields: model,dataset,language,step_id,prompt,step_txt,question_id
 import argparse
 from datasets import load_from_disk
@@ -9,10 +10,7 @@ from tqdm import tqdm
 import time
 
 def clean_prompt(prompt):
-    """
-    Clean the prompt by removing specific tokens and unnecessary whitespace.
-    """
-    # Remove <｜begin▁of▁sentence｜> and <｜end▁of▁sentence｜> tokens
+    """Clean the prompt by removing specific tokens and unnecessary whitespace."""
     cleaned_prompt = prompt.replace("<｜begin▁of▁sentence｜>", "")
     cleaned_prompt = cleaned_prompt.replace("<｜end▁of▁sentence｜>", "")
     cleaned_prompt = cleaned_prompt.replace("<|begin_of_text|>", "")
@@ -20,7 +18,6 @@ def clean_prompt(prompt):
     cleaned_prompt = cleaned_prompt.replace("<bos>", "")
     cleaned_prompt = cleaned_prompt.replace("<end_of_turn>", "")
 
-    # Remove <｜User ｜> and <｜Assistant ｜> tokens
     cleaned_prompt = cleaned_prompt.replace("<｜User ｜>", "")
     cleaned_prompt = cleaned_prompt.replace("<｜User｜>", "")
     cleaned_prompt = cleaned_prompt.replace("<｜Assistant ｜>", "")
@@ -29,12 +26,11 @@ def clean_prompt(prompt):
     cleaned_prompt = cleaned_prompt.replace("<|start_header_id|>system<|end_header_id|>", "")
     cleaned_prompt = cleaned_prompt.replace("<start_of_turn>user", "")
 
-    # Remove <think> and </think> tokens
     cleaned_prompt = cleaned_prompt.replace("<think>", "")
     cleaned_prompt = cleaned_prompt.replace("</think>", "")
     cleaned_prompt = cleaned_prompt.replace("detailed thinking on", "")
 
-    cleaned_prompt = cleaned_prompt.strip()  # Remove leading and trailing whitespace
+    cleaned_prompt = cleaned_prompt.strip()
 
     return cleaned_prompt
 
@@ -57,7 +53,6 @@ def main(input, output, stratum_size, exclude, include, language_filter, dataset
 
                 dataset = load_from_disk(file)
                 
-                # Should have these fields: model,dataset,language,id
                 exclude_df = pd.DataFrame(dataset)
                 
                 exclude_dfs.append(exclude_df)
@@ -96,7 +91,6 @@ def main(input, output, stratum_size, exclude, include, language_filter, dataset
                                             "thinking": str, 
                                             "answer": str})
 
-    # Load the input CSV file
     dfs = []
     for file in input:
         df = pd.read_parquet(file)
@@ -111,7 +105,6 @@ def main(input, output, stratum_size, exclude, include, language_filter, dataset
     print("Dropped duplicates, new shape:", df.shape)
     print(f"Time elapsed: {time.time() - start_time:.2f} seconds")
 
-    # Group by question_id, model, dataset, language, and prompt
     grouped = df.groupby(["model", "dataset", "language"])
     print(f"Grouped dataframe into {len(grouped)} groups.")
     print(f"Time elapsed: {time.time() - start_time:.2f} seconds")
@@ -124,7 +117,6 @@ def main(input, output, stratum_size, exclude, include, language_filter, dataset
 
             group_df = grouped.get_group(group_keys)
 
-            # randomly shuffle question_ids list
             question_ids = group_df["question_id"].unique().tolist()
             random.shuffle(question_ids)
 
@@ -132,7 +124,6 @@ def main(input, output, stratum_size, exclude, include, language_filter, dataset
             idx = 0
             qid_groups = dict(tuple(group_df.groupby("question_id")))
             
-            # use all data
             if stratum_size == -1:
                 print(f"Using all data ({len(question_ids)}) instances for this stratum.")
                 stratum_size = len(question_ids)
@@ -141,10 +132,8 @@ def main(input, output, stratum_size, exclude, include, language_filter, dataset
                 while idx < len(question_ids) and count < stratum_size:
                     question_id = question_ids[idx]
 
-                    # get rows corresponding to the current question_id
                     question_df = qid_groups[question_id]
                 
-                    # Sort within group by step_id
                     question_df = question_df.sort_values("step_id")
 
                     formatted_steps = question_df["step_txt"].tolist()
@@ -179,11 +168,9 @@ def main(input, output, stratum_size, exclude, include, language_filter, dataset
 
                     prompt = ""
 
-                    # empty prompt field
                     if dataset in {"Global MMLU Lite", "MMLU ProX Lite"}:
                         prompt = clean_prompt(question_df["input"].iloc[0])
                     
-                    # non-empty prompt field: "s1K-1.1", "BBEH", "UniMoral", etc.
                     else:
                         prompt = question_df["prompt"].iloc[0]
 

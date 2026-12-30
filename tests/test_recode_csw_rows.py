@@ -1,18 +1,4 @@
-# test_recode_csw_rows.py
-#
-# Covers scripts/recode_csw_rows.py. See CLAUDE.md for the TDD convention these
-# tests follow, and notebooks/pooled-lmer.R:652-653 / the plan this implements for
-# why rows with no code-switching inside <think> should be kept and coded, not
-# dropped.
-#
-# intra_reasoning_csw's ground truth comes from the INSTANCE-level (sentence-level)
-# LID pipeline (scripts/lid.py --task lid + scripts/postprocess_lid.py), not the
-# word-level LID that still drives cmi/m_index/i_index/burstiness/memory -- the two
-# detectors can and do disagree. Instance-level LID has no positional information
-# (it is a set of languages found somewhere in <think>, not an ordered sequence), so
-# boundary-switch detection is a hybrid: a single detected language is compared
-# directly against the prompt/answer language; two or more falls back to word-level
-# LID's first/last tag to resolve *which* language sits at each end of the reasoning.
+# Covers scripts/recode_csw_rows.py.
 
 import json
 import math
@@ -38,8 +24,6 @@ from recode_csw_rows import (
     recode_directory,
 )
 
-
-# --- strip_independent / boundary_langs / intra_switches (unchanged from before) --
 
 def test_strip_independent_removes_only_independent_tags():
     assert strip_independent(["EN", "INDEPENDENT", "SW", "INDEPENDENT"]) == ["EN", "SW"]
@@ -69,8 +53,6 @@ def test_intra_switches_matches_burstiness_definedness():
         assert (intra_switches(lids) == 0) == is_nan, lids
 
 
-# --- boundary_fields: intra_reasoning_csw is the instance-level ground truth ------
-
 def test_intra_reasoning_csw_from_instance_lid_single_language():
     fields = boundary_fields(["EN"] * 5, instance_lid=["en"], language="sw", framing="native")
     assert fields["intra_reasoning_csw"] == 0
@@ -90,10 +72,7 @@ def test_instance_lid_none_token_is_stripped_and_deduped():
     assert fields["intra_reasoning_csw"] == 0
 
 
-# --- boundary switches: single-tag path (len(instance_lid) == 1) -----------------
-
 def test_single_tag_path_matches_your_worked_example():
-    # Only English detected; prompt and answer both English -> no switch either way.
     fields = boundary_fields(["EN"] * 5, instance_lid=["en"], language="ms", framing="english")
     assert fields["switch_prompt_reasoning"] == 0
     assert fields["switch_reasoning_answer"] == 0
@@ -111,36 +90,27 @@ def test_single_tag_path_swahili_prompt_and_reasoning_has_no_switch():
     assert fields["switch_reasoning_answer"] == 0
 
 
-# --- boundary switches: multi-tag path (len(instance_lid) > 1) -> word-level fallback --
-
 def test_multi_tag_path_uses_word_level_first_last_for_position():
-    # instance-level only says {en, sw} appear -- no order. Word-level says the
-    # reasoning literally starts in English and ends in Swahili.
     lids = ["EN"] * 5 + ["SW"] * 5
     fields = boundary_fields(lids, instance_lid=["en", "sw"], language="sw", framing="native")
     assert fields["intra_reasoning_csw"] == 1
-    assert fields["switch_prompt_reasoning"] == 1   # prompt (sw) != word-level first (EN)
-    assert fields["switch_reasoning_answer"] == 0    # answer (sw) == word-level last (SW)
+    assert fields["switch_prompt_reasoning"] == 1
+    assert fields["switch_reasoning_answer"] == 0
 
 
 def test_multi_tag_path_reversed_word_level_order_flips_the_pattern():
     lids = ["SW"] * 5 + ["EN"] * 5
     fields = boundary_fields(lids, instance_lid=["en", "sw"], language="sw", framing="native")
-    assert fields["switch_prompt_reasoning"] == 0    # prompt (sw) == word-level first (SW)
-    assert fields["switch_reasoning_answer"] == 1     # answer (sw) != word-level last (EN)
+    assert fields["switch_prompt_reasoning"] == 0
+    assert fields["switch_reasoning_answer"] == 1
 
 
 def test_multi_tag_path_defaults_to_switch_when_word_level_has_no_signal():
-    # Detector disagreement: instance-level found 2 languages, but word-level found
-    # no real tokens at all (e.g. all-INDEPENDENT). No positional evidence -> assume
-    # a switch at both boundaries rather than guessing "no switch".
     fields = boundary_fields(["INDEPENDENT"] * 3, instance_lid=["en", "sw"], language="sw", framing="native")
     assert fields["word_lid_first_lang"] is None
     assert fields["switch_prompt_reasoning"] == 1
     assert fields["switch_reasoning_answer"] == 1
 
-
-# --- empty reasoning ----------------------------------------------------------
 
 def test_empty_reasoning_zeros_every_switch_even_with_no_instance_lid():
     fields = boundary_fields([], instance_lid=[], language="sw", framing="native")
@@ -149,8 +119,6 @@ def test_empty_reasoning_zeros_every_switch_even_with_no_instance_lid():
     assert fields["switch_prompt_reasoning"] == 0
     assert fields["switch_reasoning_answer"] == 0
 
-
-# --- the missing-instance-lid-signal error path -------------------------------
 
 def test_non_empty_reasoning_with_no_instance_lid_signal_raises():
     with pytest.raises(MissingInstanceLidError):
@@ -167,17 +135,13 @@ def test_unknown_framing_raises_value_error_not_missing_instance_lid_error():
         boundary_fields(["EN"], instance_lid=["en"], language="sw", framing="bogus")
 
 
-# --- diagnostics: word_lid_csw / memory_defined are informational, not gating ---
-
 def test_word_lid_csw_and_memory_defined_are_diagnostic_word_level_fields():
     lids = ["EN"] * 5
     fields = boundary_fields(lids, instance_lid=["en"], language="sw", framing="native")
-    assert fields["word_lid_csw"] == 0  # single word-level span -> burstiness NaN
+    assert fields["word_lid_csw"] == 0
     assert fields["memory_defined"] == 0
     assert math.isnan(memory(lids))
 
-
-# --- recode_row: recomputes metrics, adds boundary fields, leaves other keys alone --
 
 def test_recode_row_overwrites_metrics_and_adds_boundary_fields_only():
     old_row = {
@@ -202,14 +166,6 @@ def test_recode_row_empty_lids_marks_empty_reasoning():
     new_row = recode_row(old_row, [], instance_lid=[], language="sw", framing="native")
     assert new_row["empty_reasoning"] == 1
 
-
-# --- recode_row: instance-level monolingual overrides word-level tags -------------
-#
-# Instance-level LID is the ground truth for "did the reasoning code-switch". When it
-# finds exactly one language, every non-INDEPENDENT word-level tag is relabelled to that
-# language BEFORE both the metrics and boundary_fields() see them, so a word-level
-# detector disagreement can't leak into cmi/m_index/i_index/burstiness/memory/matrix or
-# the word-level diagnostic fields.
 
 def test_monolingual_lids_relabels_real_tags_and_keeps_independent():
     from recode_csw_rows import monolingual_lids
@@ -256,13 +212,9 @@ def test_recode_row_instance_multilingual_leaves_word_lids_untouched():
 
 
 def test_recode_row_instance_monolingual_still_raises_on_missing_signal():
-    # Override only fires with exactly one real instance-level language; no signal at
-    # all must still reach boundary_fields()'s MissingInstanceLidError.
     with pytest.raises(MissingInstanceLidError):
         recode_row({"id": "x/6"}, ["EN", "SW"], instance_lid=["None"], language="sw", framing="native")
 
-
-# --- parse_prep_lmer_calls: now also captures --model -------------------------
 
 _LAUNCHER_FIXTURE = """\
 export HF_HOME=${HF_HOME}
@@ -304,8 +256,6 @@ def test_parse_prep_lmer_calls_extracts_model_too(tmp_path):
     assert calls[0]["word_lid"] == "${CSR_WORK}/data/word-lid-global-piqa-nonparallel.jsonl"
     assert calls[0]["input_file"] == "${CSR_WORK}/data/base-sw-model-test.jsonl"
 
-
-# --- parse_instance_lid_launcher: both launcher shapes ------------------------
 
 _INSTANCE_LID_SHAPE_A = """\
 #!/bin/bash
@@ -361,17 +311,6 @@ def test_parse_instance_lid_launcher_shape_b_resolves_lid_dir_variable(tmp_path)
     assert calls[0]["output_dir"] == "${CSR_WORK}/y/instance-lid/global-piqa-nonparallel/sw/Qwen/Qwen3-8B"
 
 
-# --- build_instance_lid_index / resolve_instance_lid: keyed by source file ------
-#
-# Instance-level rows are matched to a prep-lmer call by the generation file they
-# came from (source_file, which concat_input_jsonl.py stamps with the input's
-# basename) -- NOT by (language, --generator). The real launcher trees have several
-# launchers per cell (stale per-condition launchers, one-off re-runs) and mislabeled
-# --generator values (e.g. am/phi/phi-all.sh, sw/phi/phi-sw.sh say Qwen/Qwen3-8B
-# while processing Phi's data), so a model-keyed, last-launcher-wins index silently
-# picked the wrong file. --generator is used only to break a tie when two files
-# both label the same source file.
-
 def _write_launcher(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
@@ -396,7 +335,6 @@ def test_index_keys_rows_by_source_file_from_the_postprocess_output(tmp_path):
 
 
 def test_index_uses_the_postprocess_output_path_whatever_it_is_named(tmp_path):
-    # e.g. am/qwen-all.sh writes lid-outputs-gathered.jsonl -- no filename guessing.
     out = tmp_path / "lid" / "am"
     _write_jsonl(str(out / "lid-outputs-gathered.jsonl"),
                  [{"sample_id": "a", "predicted_lid": ["am"], "source_file": "base-am-x.jsonl"}])
@@ -422,8 +360,6 @@ def test_index_falls_back_to_known_filenames_when_no_postprocess_call(tmp_path):
 
 
 def test_rows_without_source_file_are_keyed_by_the_lid_py_input_basename(tmp_path):
-    # e.g. hi/llama/llama-hi-strategic.sh: a single-condition re-run straight on the
-    # generation file, so postprocess_lid.py never saw a source_file.
     out = tmp_path / "lid" / "hi" / "llama" / "strategic"
     _write_jsonl(str(out / "lid-outputs-postprocessed.jsonl"),
                  [{"sample_id": "a", "predicted_lid": ["hi", "en"], "source_file": None}])
@@ -444,9 +380,6 @@ def _placeholder_rows(n_blocks, ids):
 
 
 def test_placeholder_source_file_is_split_by_id_restarts_in_manifest_order(tmp_path):
-    # Amharic Phi/Qwen: every row's source_file is the literal "input_path", so the
-    # condition is recovered by splitting where the question-id sequence restarts
-    # and pairing blocks with the manifest lines in order.
     out = tmp_path / "lid" / "am" / "phi"
     _write_jsonl(str(out / "lid-outputs-post.jsonl"), _placeholder_rows(2, ["q1", "q2"]))
     (out / "phi-all.txt").write_text("/d/base-am-phi-test-v13.jsonl\n/d/mt-am-phi-test-v13.jsonl\n")
@@ -465,8 +398,6 @@ def test_placeholder_source_file_is_split_by_id_restarts_in_manifest_order(tmp_p
 
 
 def test_placeholder_manifest_falls_back_to_the_txt_next_to_the_lid_input(tmp_path):
-    # am/qwen-all.sh has no concat line at all; its manifest is qwen-am.txt beside
-    # the lid.py input qwen-am.jsonl.
     out = tmp_path / "lid" / "am"
     _write_jsonl(str(out / "lid-outputs-gathered.jsonl"), _placeholder_rows(2, ["q1"]))
     (out / "qwen-am.txt").write_text("/d/base-am-Qwen3-8B-test-v13.jsonl\n/d/mt-am-Qwen3-8B-test-v13.jsonl")
@@ -504,8 +435,6 @@ def _two_files_labelling(tmp_path, source, generators):
 
 
 def test_duplicate_source_is_broken_by_matching_generator(tmp_path):
-    # hi/llama/llama-hi.txt listed Qwen's strategic-csw file, so both the Llama and
-    # the Qwen Hindi jobs labelled it; use the one whose --generator is Qwen.
     index = _two_files_labelling(tmp_path, "strategic-csw-hi-Qwen3-8B-test-v13.jsonl",
                                  ["deepseek-ai/DeepSeek-R1-Distill-Llama-8B", "Qwen/Qwen3-8B"])
 
@@ -532,40 +461,11 @@ def test_launcher_output_that_was_never_produced_is_skipped(tmp_path):
     assert build_instance_lid_index(str(tmp_path / "instance-lid"), repo_root=str(tmp_path)) == {}
 
 
-# --- is_truncated_generation: max-token truncation before </think> ----------
-#
-# A model that hits its max-token limit before emitting </think> never finished
-# reasoning and never produced a final answer either. scripts/get_word_lid.py's
-# naive split-on-missing-separator treats the WHOLE content as reasoning (so
-# word_lids is non-empty -- not empty_reasoning), but scripts/lid.py's
-# parse_content() treats a missing "</think>" as thinking="" (the opposite
-# convention) -- so this id can never appear in the instance-lid file. Per
-# decision, these rows are dropped entirely rather than raising
-# MissingInstanceLidError or being coded either way.
-#
-# This only ever checks for "</think>" -- NOT whether "<think>" is present. An
-# earlier version required both, on the untested assumption that
-# prep_lmer_data.py's --thinking-field fallback content never carries the opening
-# tag. Checked against real data (postprocessed-results-test/
-# base-ms-llama-test-v13-post.jsonl): that assumption about the opening tag was
-# right, but its consequence was backwards -- "<think>" is ALSO absent from
-# COMPLETE, correctly-parsed rows in that same file (e.g. conceptual_physics/
-# test/86, which has "</think>" but never "<think>"), so requiring the opening
-# tag meant truncated rows in that file were never detected at all. Per the
-# accepted decision, dropping on "</think>" absence alone also drops the rare
-# complete-but-untagged row (content that legitimately ends without ever
-# containing the literal substring "</think>") -- scripts/lid.py can't label
-# those either, so this recoder treats "no signal available" uniformly rather
-# than trying to heuristically guess truncated-vs-complete from content alone.
-
 def test_is_truncated_generation_true_when_no_closing_think_tag():
     assert is_truncated_generation("<think>still reasoning, never finished") is True
 
 
 def test_is_truncated_generation_true_when_neither_tag_present():
-    # The real-data shape that caused the crash: content built without ever
-    # including the opening "<think>" tag (e.g. a --thinking-field fallback), cut
-    # off mid-reasoning with no closing tag either.
     assert is_truncated_generation("still reasoning, never finished, no tags at all") is True
 
 
@@ -574,8 +474,6 @@ def test_is_truncated_generation_false_when_closing_tag_present():
 
 
 def test_is_truncated_generation_false_when_closing_tag_present_but_not_opening():
-    # The real-data shape of a COMPLETE, correctly-parsed row (e.g.
-    # elementary_mathematics/test/293): "</think>" present, "<think>" never was.
     assert is_truncated_generation("foo</think>The best answer is: A") is False
 
 
@@ -584,13 +482,9 @@ def test_is_truncated_generation_false_for_empty_reasoning_which_still_has_the_t
 
 
 def test_is_truncated_generation_true_for_none_or_empty_content():
-    # No "</think>" present either way -- treated the same as any other
-    # no-closing-tag row (dropped), not specially exempted.
     assert is_truncated_generation(None) is True
     assert is_truncated_generation("") is True
 
-
-# --- recode_file: idempotent, atomic (no partial output on error) -----------
 
 def _write_jsonl(path, rows):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -636,9 +530,6 @@ def test_recode_file_raises_and_writes_nothing_on_missing_instance_lid_signal(tm
 
 
 def test_recode_file_drops_truncated_generation_rows_without_raising(tmp_path):
-    # row-1 is truncated (no </think> at all) and has NO instance-lid entry -- this
-    # would trip MissingInstanceLidError under the old logic, but must now be
-    # silently dropped instead. row-2 is a normal, complete row and is still coded.
     post_path = tmp_path / "post.jsonl"
     _write_jsonl(str(post_path), [
         {"id": "row-1", "content": "<think>never finished", "language": "sw"},
@@ -649,7 +540,7 @@ def test_recode_file_drops_truncated_generation_rows_without_raising(tmp_path):
         {"id": "row-1", "word_lids": ["EN", "EN", "EN"]},
         {"id": "row-2", "word_lids": ["EN"]},
     ])
-    instance_lid_map = {"row-2": ["en"]}  # no entry at all for row-1
+    instance_lid_map = {"row-2": ["en"]}
     dest_path = tmp_path / "out" / "post-recoded.jsonl"
 
     n_written = recode_file(str(post_path), str(word_lid_path), instance_lid_map,
@@ -674,8 +565,6 @@ def test_recode_file_all_truncated_rows_writes_zero_and_does_not_error(tmp_path)
     assert dest_path.exists()
     assert dest_path.read_text() == ""
 
-
-# --- recode_directory: end-to-end wiring of both launcher trees ---------------
 
 def test_recode_directory_end_to_end(tmp_path):
     repo = tmp_path
@@ -723,7 +612,6 @@ def test_recode_directory_end_to_end(tmp_path):
     row = json.loads(out_file.read_text().splitlines()[0])
     assert row["intra_reasoning_csw"] == 1
 
-    # Idempotent: a second run does not touch the existing output.
     mtime_before = out_file.stat().st_mtime
     n_written_again = recode_directory(
         str(prep_lmer_dir), str(repo / "shell" / "output-analysis" / "instance-lid"),
@@ -756,9 +644,6 @@ def test_recode_directory_skips_cell_with_no_instance_lid_file_found(tmp_path):
         "    --language sw \\\n"
         "    --word_lid {}/word-lid.jsonl\n".format(word_lid_dir)
     )
-    # No instance-lid launcher at all under instance_lid_root -> the cell should be
-    # skipped (logged), not raise, since this is a whole-cell coverage gap rather
-    # than a per-row anomaly within an otherwise-found file.
 
     out_dir = repo / "out"
     n_written = recode_directory(

@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=phi4         # Job name                                                                               
+#SBATCH --job-name=phi4
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=02:00:00                   # Max wall time
+#SBATCH --time=02:00:00
 
 #SBATCH --gres=gpu:A6000:2
 

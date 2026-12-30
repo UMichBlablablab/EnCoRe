@@ -1,17 +1,7 @@
-# prep_lmer_data.py
-"""
-Prepare data for lmer (linear mixed-effects model) analysis.
+"""Prepare data for lmer (linear mixed-effects model) analysis.
 
 Usage example:
-    python prep_lmer_data.py input.jsonl output.jsonl \
-        --model "gpt-3.5-turbo" \
-        --condition "code-switched" \
-        --language "es-en" \
-        --fluency_ratings fluency-dir \
-        --accuracy_ratings accuracy-dir \
-        --translation_ratings translation-dir \
-        --lr_ratings lr-dir \
-        --word_lid word_lid-dir
+    python prep_lmer_data.py input.jsonl output.jsonl         --model "gpt-3.5-turbo"         --condition "code-switched"         --language "es-en"         --fluency_ratings fluency-dir         --accuracy_ratings accuracy-dir         --translation_ratings translation-dir         --lr_ratings lr-dir         --word_lid word_lid-dir
 """
 
 import analyze_outputs
@@ -26,17 +16,9 @@ import sys
 import tqdm
 from transformers import AutoTokenizer
 
-# Matches a trailing \boxed{N} or <score>N</score> at the end of a longer judge
-# response (see the "prose ending in a score" fallback in parse_score below).
 _TRAILING_SCORE_RE = re.compile(r"(?:\\boxed\{\s*([123])\s*\}|<score>\s*([123])\s*</score>)\s*$")
 
 def parse_score(s: str):
-    # formats:
-    # <3>
-    # <score>3</score>
-    # \boxed{3}
-    # <score>1
-    # a longer prose explanation ending in \boxed{3} or <score>3</score>
     if (s == 1) or (s == 2) or (s == 3):
         return int(s)
 
@@ -53,10 +35,6 @@ def parse_score(s: str):
     elif s.startswith("\\boxed{") and s.endswith("}"):
         s = s[len("\\boxed{"):-1]
     else:
-        # The judge sometimes writes a chain-of-thought explanation before its
-        # score instead of emitting the score alone. Only accept it if the score
-        # is unambiguously the last thing in the string -- never guess a score
-        # out of free-form prose.
         trailing = _TRAILING_SCORE_RE.search(s)
         if trailing is not None:
             return int(trailing.group(1) or trailing.group(2))

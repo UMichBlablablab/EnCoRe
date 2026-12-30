@@ -1,6 +1,7 @@
-# correct_translations.py
-# Usage: python scripts/correct_translations.py <input_jsonl> <output_jsonl> --language <language_code>
-# input_jsonl should have these fields: model, dataset, language, input, prompt, formatted_steps, id, step_id, thinking, answer, 
+# Usage: python scripts/correct_translations.py <input_jsonl> <output_jsonl> --language
+# <language_code>
+# input_jsonl should have these fields: model, dataset, language, input, prompt, formatted_steps,
+# id, step_id, thinking, answer,
 # score, translation
 import annotate_accuracy
 import argparse
@@ -29,7 +30,6 @@ def main(input, output, language):
             data["option_c"] = meta.loc[meta["sample_id"] == data["id"], "option_c"].iloc[0]
             data["option_d"] = meta.loc[meta["sample_id"] == data["id"], "option_d"].iloc[0]
                                                                         
-            # Perform correction logic here
             correct = annotate_accuracy.get_correctness_global_mmlu(data)
             
             if correct:

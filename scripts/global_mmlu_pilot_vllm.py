@@ -1,4 +1,3 @@
-# global_mmlu_pilot_vllm.py
 # for evaluating models which are compatible with vLLM
 import argparse
 from datasets import load_dataset
@@ -12,14 +11,14 @@ import torch
 import tqdm
 from vllm import LLM, SamplingParams
 
-CACHE_DIR = "YOUR_HUGGINGFACE_HOME"  # Set your Hugging Face home directory
-MODELS = "YOUR_HUGGINGFACE_MODELS"  # Set your Hugging Face models directory
+CACHE_DIR = "YOUR_HUGGINGFACE_HOME"
+MODELS = "YOUR_HUGGINGFACE_MODELS"
 PROMPTS = "data/MMLU subject translations - all.csv"
 
-os.environ["TRANSFORMERS_CACHE"] = "YOUR_HUGGINGFACE_HOME"  # Set your Hugging Face home directory
-os.environ["HF_HOME"] = "YOUR_HUGGINGFACE_HOME"  # Set your Hugging Face home directory
-os.environ["HF_DATASETS_CACHE"] = "YOUR_HUGGINGFACE_HOME"  # Set your Hugging Face home directory
-os.environ["HF_TOKEN"] = "YOUR_HUGGINGFACE_TOKEN"  # Set your Hugging Face token
+os.environ["TRANSFORMERS_CACHE"] = "YOUR_HUGGINGFACE_HOME"
+os.environ["HF_HOME"] = "YOUR_HUGGINGFACE_HOME"
+os.environ["HF_DATASETS_CACHE"] = "YOUR_HUGGINGFACE_HOME"
+os.environ["HF_TOKEN"] = "YOUR_HUGGINGFACE_TOKEN"
 
 def get_response(model_str, model, inputs):
     if model_str == "deepseek-ai/DeepSeek-R1-Distill-Llama-70B":
@@ -38,21 +37,16 @@ def get_response(model_str, model, inputs):
         raise ValueError("Model not supported: {}".format(model_str))
 
 def get_response_deepseek_r1_distill_llama_70b(model, inputs):
-    # max_tokens – Maximum number of tokens to generate per output sequence
-    # for DeepSeek this is 32K (for CoT) + 4k (for final response after CoT) = 36K
     sampling_params = SamplingParams(temperature=1.0, top_p=1.0, max_tokens=32768)
 
     conversations = [[{"role": "user", "content": input}] for input in inputs]
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return model.chat(
             conversations,
             sampling_params,
     )
 
 def get_response_deepseek_r1_distill_qwen_32b(model, inputs):
-    # max_tokens – Maximum number of tokens to generate per output sequence
-    # https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
     sampling_params = SamplingParams(temperature=1.0, top_p=1.0, max_tokens=32768)
 
     conversations = [[{"role": "user", "content": input}] for input in inputs]
@@ -65,7 +59,6 @@ def get_response_deepseek_r1_distill_qwen_32b(model, inputs):
 def get_response_deepseek_r1_distill_qwen_7b(model, inputs):
     conversations = [[{"role": "user", "content": input}] for input in inputs]
 
-    # see here for sampling parameteres: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
     sampling_params = SamplingParams(max_tokens=32768, temperature=1.0, top_p=1.0)
     outputs = model.chat(conversations, sampling_params=sampling_params)
 
@@ -74,7 +67,6 @@ def get_response_deepseek_r1_distill_qwen_7b(model, inputs):
 def get_response_deepseek_r1_distill_qwen_1_5b(model, inputs):
     conversations = [[{"role": "user", "content": input}] for input in inputs]
 
-    # see here for sampling parameteres: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
     sampling_params = SamplingParams(max_tokens=32768, temperature=1.0, top_p=1.0)
     outputs = model.chat(conversations, sampling_params=sampling_params)
 
@@ -83,7 +75,6 @@ def get_response_deepseek_r1_distill_qwen_1_5b(model, inputs):
 def get_response_deepseek_r1_distill_llama_8b(model, inputs):
     conversations = [[{"role": "user", "content": input}] for input in inputs]
 
-    # see here for sampling parameteres: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
     sampling_params = SamplingParams(max_tokens=32768, temperature=1.0, top_p=1.0)
     outputs = model.chat(conversations, sampling_params=sampling_params)
 
@@ -92,7 +83,6 @@ def get_response_deepseek_r1_distill_llama_8b(model, inputs):
 def get_response_deepseek_r1_distill_qwen_14b(model, inputs):
     conversations = [[{"role": "user", "content": input}] for input in inputs]
 
-    # see here for sampling parameteres: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
     sampling_params = SamplingParams(max_tokens=32768, temperature=1.0, top_p=1.0)
     outputs = model.chat(conversations, sampling_params=sampling_params)
 
@@ -100,8 +90,6 @@ def get_response_deepseek_r1_distill_qwen_14b(model, inputs):
 
 def save_outputs(outputs, sample_ids, output_dir):
     for output, id, path in tqdm.tqdm(zip(outputs, sample_ids, output_dir), total=len(sample_ids), desc="Saving outputs"):
-        # save the output to a file
-        # use the sample_id as the filename
         txt = output.outputs[0].text
 
         id = id.split("/")[-1]
@@ -167,16 +155,10 @@ def construct_prompt(example, subjects, language, reasoning_traces):
 def main(languages, output_dir, model_dir, reasoning_traces):
     llm = load_model(model_dir)
 
-    # load SUBJECTS as pandas dataframe and then convert to dictionary
-    # PROMPTS has raw, en, zh, Validated, and Original fields
-    # SUBJECTS is a dictionary with keys as languages and values as dictionaries
-    # the nested dictionaries have keys as subjects and values as translations
-    # {"en": {"abstract_algebra": "abstract algebra" . . . }}
     subjects_df = pd.read_csv(PROMPTS)
     subjects = {"en": dict(zip(subjects_df["raw"], subjects_df["en"])),
                 "zh": dict(zip(subjects_df["raw"], subjects_df["zh"]))}
     
-    # load dataset splits by language
     splits_by_lang = dict()
 
     for language in languages:
@@ -212,10 +194,6 @@ def main(languages, output_dir, model_dir, reasoning_traces):
 
             file_prefixes.append(file_prefix)
 
-            # check if the file already exists
-            # if it does, skip the example
-            # if not, save the prompt and get the response
-            # and save the response
             if not os.path.exists("{}/{}.txt".format(file_prefix, ex['sample_id'].split("/")[-1])):
                 try:
                     global_mmlu_pilot.save_prompt(ex["prompt"], "{}/{}.txt".format(file_prefix, ex['sample_id'].split("/")[-1]))
@@ -228,12 +206,10 @@ def main(languages, output_dir, model_dir, reasoning_traces):
         print("Generating responses for {} split".format(language))
         outputs = get_response(model_dir, llm, input_list)
     
-        # save outputs
         save_outputs(outputs, sample_ids, file_prefixes)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Global MMLU Pilot")
-    # add argument that takes list of language splits to process
     parser.add_argument("--languages", nargs="+", help="List of language splits to process, e.g. --languages en zh")
     parser.add_argument("--output_dir", type=str, help="Output directory to save prompts and responses")
     parser.add_argument("--model_dir", type=str, help="HF directory of the model to use for generation")
@@ -241,4 +217,3 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     main(args.languages, args.output_dir, args.model_dir, args.reasoning_traces)
-    

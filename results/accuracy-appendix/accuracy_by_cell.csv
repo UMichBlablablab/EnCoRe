@@ -1,0 +1,283 @@
+dataset,condition,condition_label,language,model,n,n_correct,acc_strict,acc_lo,acc_hi
+global-mmlu,baseline,Base reasoning model,hi,DeepSeek-R1-Distill-Llama-8B,448,217,0.484375,0.43842760382918455,0.5305880769440229
+global-mmlu,baseline,Base reasoning model,id,DeepSeek-R1-Distill-Llama-8B,486,269,0.5534979423868313,0.5090523424666955,0.5971044539081791
+global-mmlu,baseline,Base reasoning model,ms,DeepSeek-R1-Distill-Llama-8B,482,259,0.5373443983402489,0.49271218353173624,0.5813860626067974
+global-mmlu,baseline,Base reasoning model,am,DeepSeek-R1-Distill-Llama-8B,419,116,0.27684964200477324,0.23618107814288045,0.32157278894114805
+global-mmlu,baseline,Base reasoning model,ig,DeepSeek-R1-Distill-Llama-8B,323,111,0.34365325077399383,0.29397000985332417,0.39701166559131756
+global-mmlu,baseline,Base reasoning model,sw,DeepSeek-R1-Distill-Llama-8B,241,68,0.2821576763485477,0.22909967113306703,0.34205138920718703
+global-mmlu,baseline,Base reasoning model,yo,DeepSeek-R1-Distill-Llama-8B,475,142,0.29894736842105263,0.25952470813215334,0.341595878898049
+global-mmlu,langbridge,Fine-tune for reasoning in English,hi,DeepSeek-R1-Distill-Llama-8B,435,219,0.503448275862069,0.4566387571240954,0.5501974246898608
+global-mmlu,langbridge,Fine-tune for reasoning in English,id,DeepSeek-R1-Distill-Llama-8B,481,294,0.6112266112266113,0.5669456056700529,0.6537450923990887
+global-mmlu,langbridge,Fine-tune for reasoning in English,ms,DeepSeek-R1-Distill-Llama-8B,482,259,0.5373443983402489,0.49271218353173624,0.5813860626067974
+global-mmlu,langbridge,Fine-tune for reasoning in English,am,DeepSeek-R1-Distill-Llama-8B,411,117,0.2846715328467153,0.24319553696559543,0.3301354398775261
+global-mmlu,langbridge,Fine-tune for reasoning in English,ig,DeepSeek-R1-Distill-Llama-8B,314,103,0.32802547770700635,0.27844749042099265,0.38176046230890376
+global-mmlu,langbridge,Fine-tune for reasoning in English,sw,DeepSeek-R1-Distill-Llama-8B,268,83,0.30970149253731344,0.2573606459545351,0.36742064957522824
+global-mmlu,langbridge,Fine-tune for reasoning in English,yo,DeepSeek-R1-Distill-Llama-8B,477,149,0.31236897274633124,0.27241620420891915,0.35531972264103845
+global-mmlu,mt,Fine-tune to perform machine translation,hi,DeepSeek-R1-Distill-Llama-8B,415,201,0.4843373493975904,0.43661997215320614,0.5323420307091579
+global-mmlu,mt,Fine-tune to perform machine translation,id,DeepSeek-R1-Distill-Llama-8B,491,278,0.5661914460285132,0.5220083418108609,0.6093468606309637
+global-mmlu,mt,Fine-tune to perform machine translation,ms,DeepSeek-R1-Distill-Llama-8B,492,259,0.5264227642276422,0.4822695509762731,0.5701665645148319
+global-mmlu,mt,Fine-tune to perform machine translation,am,DeepSeek-R1-Distill-Llama-8B,413,120,0.29055690072639223,0.24885933785824055,0.3361147659906364
+global-mmlu,mt,Fine-tune to perform machine translation,ig,DeepSeek-R1-Distill-Llama-8B,406,151,0.37192118226600984,0.3263141573495265,0.4199291819669576
+global-mmlu,mt,Fine-tune to perform machine translation,sw,DeepSeek-R1-Distill-Llama-8B,328,107,0.32621951219512196,0.2777485881757274,0.37871386710295946
+global-mmlu,mt,Fine-tune to perform machine translation,yo,DeepSeek-R1-Distill-Llama-8B,466,126,0.2703862660944206,0.232058129970253,0.3124690802569122
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,hi,DeepSeek-R1-Distill-Llama-8B,444,207,0.46621621621621623,0.42030293113131695,0.5127090770043315
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,id,DeepSeek-R1-Distill-Llama-8B,488,275,0.5635245901639344,0.5191955938140662,0.6068612866869383
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,ms,DeepSeek-R1-Distill-Llama-8B,487,279,0.5728952772073922,0.5285605599123018,0.6160889979522397
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,am,DeepSeek-R1-Distill-Llama-8B,414,106,0.2560386473429952,0.21637389049675115,0.30018916054629285
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,ig,DeepSeek-R1-Distill-Llama-8B,325,117,0.36,0.30973014835601675,0.4135407545090044
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,sw,DeepSeek-R1-Distill-Llama-8B,275,106,0.38545454545454544,0.32988489525169845,0.44418026612550016
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,hi,DeepSeek-R1-Distill-Llama-8B,438,209,0.4771689497716895,0.4307943013296313,0.5239405937311866
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,id,DeepSeek-R1-Distill-Llama-8B,487,286,0.5872689938398358,0.5430264967905104,0.6301455091036593
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ms,DeepSeek-R1-Distill-Llama-8B,486,272,0.5596707818930041,0.5152385458980935,0.603167111596959
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,am,DeepSeek-R1-Distill-Llama-8B,407,115,0.28255528255528256,0.2410041516482148,0.3281727261964111
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ig,DeepSeek-R1-Distill-Llama-8B,328,107,0.32621951219512196,0.2777485881757274,0.37871386710295946
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,sw,DeepSeek-R1-Distill-Llama-8B,271,85,0.31365313653136534,0.26134249802820325,0.3711729149179486
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,yo,DeepSeek-R1-Distill-Llama-8B,480,140,0.2916666666666667,0.25278661520314805,0.3338548427498844
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,hi,DeepSeek-R1-Distill-Llama-8B,440,215,0.48863636363636365,0.44223043441537235,0.5352389979657973
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,id,DeepSeek-R1-Distill-Llama-8B,491,288,0.5865580448065173,0.5424920727320399,0.6292801150764997
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ms,DeepSeek-R1-Distill-Llama-8B,483,274,0.567287784679089,0.5227432133750449,0.610770477421654
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,am,DeepSeek-R1-Distill-Llama-8B,409,118,0.2885085574572127,0.24672824228144458,0.3342246966646955
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ig,DeepSeek-R1-Distill-Llama-8B,314,109,0.3471337579617834,0.2966123715107659,0.40135025313803085
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,sw,DeepSeek-R1-Distill-Llama-8B,273,86,0.315018315018315,0.262805734236196,0.37236451652665614
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,hi,DeepSeek-R1-Distill-Llama-8B,437,212,0.4851258581235698,0.4386017475115228,0.531909193009415
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,id,DeepSeek-R1-Distill-Llama-8B,486,275,0.565843621399177,0.5214315898612286,0.609222928754002
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,ms,DeepSeek-R1-Distill-Llama-8B,482,277,0.5746887966804979,0.5301329741844918,0.6180635180925753
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,am,DeepSeek-R1-Distill-Llama-8B,389,119,0.3059125964010283,0.26220455066531917,0.3534164674082306
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,ig,DeepSeek-R1-Distill-Llama-8B,363,142,0.39118457300275483,0.3423717450695802,0.44227636898501527
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,sw,DeepSeek-R1-Distill-Llama-8B,278,104,0.37410071942446044,0.319297976359073,0.43233544090714415
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,yo,DeepSeek-R1-Distill-Llama-8B,448,121,0.2700892857142857,0.23105770104272272,0.3130301731916163
+global-mmlu,baseline,Base reasoning model,hi,Phi-4-reasoning,477,362,0.7589098532494759,0.7185530659463855,0.7951297612494832
+global-mmlu,baseline,Base reasoning model,id,Phi-4-reasoning,485,380,0.7835051546391752,0.7446996343718463,0.8178549424503075
+global-mmlu,baseline,Base reasoning model,ms,Phi-4-reasoning,487,376,0.7720739219712526,0.7327724523389807,0.8071167425075478
+global-mmlu,baseline,Base reasoning model,am,Phi-4-reasoning,367,127,0.3460490463215259,0.2992008109141392,0.39608676464618475
+global-mmlu,baseline,Base reasoning model,ig,Phi-4-reasoning,441,167,0.3786848072562358,0.334644777159391,0.4248200886297274
+global-mmlu,baseline,Base reasoning model,sw,Phi-4-reasoning,486,325,0.668724279835391,0.6256990530502371,0.7091031509012908
+global-mmlu,baseline,Base reasoning model,yo,Phi-4-reasoning,351,159,0.452991452991453,0.4017046328516219,0.505296087668256
+global-mmlu,langbridge,Fine-tune for reasoning in English,hi,Phi-4-reasoning,478,360,0.7531380753138075,0.7125671179238312,0.7896727694289393
+global-mmlu,langbridge,Fine-tune for reasoning in English,id,Phi-4-reasoning,479,371,0.7745302713987474,0.7350079185153398,0.8096843302454828
+global-mmlu,langbridge,Fine-tune for reasoning in English,ms,Phi-4-reasoning,491,364,0.7413441955193483,0.7008430527137667,0.7780982238818085
+global-mmlu,langbridge,Fine-tune for reasoning in English,am,Phi-4-reasoning,357,119,0.3333333333333333,0.28643640145415455,0.3837788770537058
+global-mmlu,langbridge,Fine-tune for reasoning in English,ig,Phi-4-reasoning,437,151,0.34553775743707094,0.3024721244503431,0.39129533480554946
+global-mmlu,langbridge,Fine-tune for reasoning in English,sw,Phi-4-reasoning,485,310,0.6391752577319587,0.5954957127317297,0.6806674431627822
+global-mmlu,langbridge,Fine-tune for reasoning in English,yo,Phi-4-reasoning,342,142,0.4152046783625731,0.3642051018425732,0.46808799512221017
+global-mmlu,mt,Fine-tune to perform machine translation,hi,Phi-4-reasoning,477,365,0.7651991614255765,0.7251348068026687,0.8010261457501845
+global-mmlu,mt,Fine-tune to perform machine translation,id,Phi-4-reasoning,482,366,0.7593360995850622,0.7192180844681844,0.7953530692716317
+global-mmlu,mt,Fine-tune to perform machine translation,ms,Phi-4-reasoning,490,366,0.746938775510204,0.7066247457958488,0.7834110656524287
+global-mmlu,mt,Fine-tune to perform machine translation,am,Phi-4-reasoning,361,121,0.33518005540166207,0.2884462860624948,0.385384642076393
+global-mmlu,mt,Fine-tune to perform machine translation,ig,Phi-4-reasoning,448,158,0.35267857142857145,0.30985731506181313,0.3980048179427148
+global-mmlu,mt,Fine-tune to perform machine translation,sw,Phi-4-reasoning,484,317,0.6549586776859504,0.6115364886626753,0.695940453462353
+global-mmlu,mt,Fine-tune to perform machine translation,yo,Phi-4-reasoning,336,132,0.39285714285714285,0.34212958602997445,0.4460069166502697
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,hi,Phi-4-reasoning,482,369,0.7655601659751037,0.7257310424168262,0.8011898190127456
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,id,Phi-4-reasoning,483,381,0.7888198757763976,0.7502142112876343,0.8228676307474273
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,ms,Phi-4-reasoning,481,358,0.7442827442827443,0.7034663918982034,0.7812281318985097
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,am,Phi-4-reasoning,364,125,0.3434065934065934,0.2964888542654673,0.39359501946239933
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,ig,Phi-4-reasoning,438,158,0.3607305936073059,0.3171487505567568,0.40673410931423276
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,sw,Phi-4-reasoning,481,314,0.6528066528066528,0.6092020464699037,0.6939898471391042
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,hi,Phi-4-reasoning,478,367,0.7677824267782427,0.7278853001851319,0.803409787262427
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,id,Phi-4-reasoning,482,364,0.7551867219917012,0.7148821801756414,0.7914558351043378
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ms,Phi-4-reasoning,485,361,0.7443298969072165,0.7036911237173986,0.7811286388529668
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,am,Phi-4-reasoning,363,111,0.30578512396694213,0.26062696227455673,0.3550108109114931
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ig,Phi-4-reasoning,443,154,0.3476297968397291,0.3047655870704661,0.39311383451164805
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,sw,Phi-4-reasoning,484,319,0.6590909090909091,0.6157564695614786,0.6999198576868839
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,yo,Phi-4-reasoning,329,135,0.41033434650455924,0.3585144069723691,0.4642240216805829
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,hi,Phi-4-reasoning,479,376,0.7849686847599165,0.7459857396526681,0.819417241000201
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,id,Phi-4-reasoning,482,371,0.7697095435684648,0.7300792097123243,0.8050747901770847
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ms,Phi-4-reasoning,491,367,0.7474541751527495,0.7072045316797463,0.7838618405258434
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,am,Phi-4-reasoning,367,122,0.33242506811989103,0.2861836937439362,0.3821381805385404
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ig,Phi-4-reasoning,449,161,0.3585746102449889,0.31558697179128686,0.40396167481289585
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,sw,Phi-4-reasoning,486,340,0.6995884773662552,0.6573955321638315,0.7386509773885858
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,hi,Phi-4-reasoning,475,356,0.7494736842105263,0.7086095360762069,0.7863350758287252
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,id,Phi-4-reasoning,485,383,0.7896907216494845,0.7512164322720105,0.8236120625898995
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,ms,Phi-4-reasoning,484,367,0.7582644628099173,0.7181846396495397,0.7942769305588409
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,am,Phi-4-reasoning,369,123,0.3333333333333333,0.2871699730205287,0.3829310924858349
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,ig,Phi-4-reasoning,442,153,0.34615384615384615,0.3032994059301174,0.3916594245928743
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,sw,Phi-4-reasoning,486,320,0.6584362139917695,0.6151788428851153,0.6992085925327829
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,yo,Phi-4-reasoning,327,132,0.4036697247706422,0.35190818729437084,0.4576682780477674
+global-mmlu,baseline,Base reasoning model,hi,Qwen3-8B,495,368,0.7434343434343434,0.7031884324976253,0.7799309950049435
+global-mmlu,baseline,Base reasoning model,id,Qwen3-8B,498,397,0.7971887550200804,0.7596607375517013,0.8301669755583063
+global-mmlu,baseline,Base reasoning model,ms,Qwen3-8B,496,381,0.7681451612903226,0.7290304308563784,0.8031383104632988
+global-mmlu,baseline,Base reasoning model,am,Qwen3-8B,370,150,0.40540540540540543,0.35659885471453956,0.456155995374
+global-mmlu,baseline,Base reasoning model,ig,Qwen3-8B,442,155,0.3506787330316742,0.30765288911712657,0.3962777405081301
+global-mmlu,baseline,Base reasoning model,sw,Qwen3-8B,416,204,0.49038461538461536,0.4426541051303767,0.5382910830307175
+global-mmlu,baseline,Base reasoning model,yo,Qwen3-8B,434,139,0.32027649769585254,0.27812117618151805,0.3655854741202171
+global-mmlu,langbridge,Fine-tune for reasoning in English,hi,Qwen3-8B,497,365,0.7344064386317908,0.6938878003322602,0.771329277640145
+global-mmlu,langbridge,Fine-tune for reasoning in English,id,Qwen3-8B,498,386,0.7751004016064257,0.7364049055994492,0.8095842612658956
+global-mmlu,langbridge,Fine-tune for reasoning in English,ms,Qwen3-8B,497,389,0.7826961770623743,0.7443444908156448,0.8167112984987152
+global-mmlu,langbridge,Fine-tune for reasoning in English,am,Qwen3-8B,376,156,0.4148936170212766,0.36619810011045,0.46531055037045627
+global-mmlu,langbridge,Fine-tune for reasoning in English,ig,Qwen3-8B,461,174,0.3774403470715835,0.3343748665468824,0.42253149828838477
+global-mmlu,langbridge,Fine-tune for reasoning in English,sw,Qwen3-8B,421,201,0.47743467933491684,0.4301417449694892,0.5251356894580697
+global-mmlu,langbridge,Fine-tune for reasoning in English,yo,Qwen3-8B,434,129,0.29723502304147464,0.25616711308419804,0.34186090264083646
+global-mmlu,mt,Fine-tune to perform machine translation,hi,Qwen3-8B,497,368,0.7404426559356136,0.7001604598837536,0.7770364570063959
+global-mmlu,mt,Fine-tune to perform machine translation,id,Qwen3-8B,496,384,0.7741935483870968,0.7353714520751358,0.808801095439722
+global-mmlu,mt,Fine-tune to perform machine translation,ms,Qwen3-8B,496,366,0.7379032258064516,0.6974781415789257,0.774671568764848
+global-mmlu,mt,Fine-tune to perform machine translation,am,Qwen3-8B,475,196,0.4126315789473684,0.3692319743635417,0.4574329927752373
+global-mmlu,mt,Fine-tune to perform machine translation,ig,Qwen3-8B,487,191,0.3921971252566735,0.3498398113135086,0.43624182846428194
+global-mmlu,mt,Fine-tune to perform machine translation,sw,Qwen3-8B,480,234,0.4875,0.4430611243978875,0.5321373630792945
+global-mmlu,mt,Fine-tune to perform machine translation,yo,Qwen3-8B,471,149,0.31634819532908703,0.27597889822369653,0.3596889719962732
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,hi,Qwen3-8B,495,377,0.7616161616161616,0.7221557477239116,0.7970472884717952
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,id,Qwen3-8B,498,391,0.785140562248996,0.7469568203059325,0.8189589584888044
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,ms,Qwen3-8B,496,372,0.75,0.7100695109313926,0.7860878118027423
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,am,Qwen3-8B,352,148,0.42045454545454547,0.3700172180361482,0.4726093264210621
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,ig,Qwen3-8B,446,162,0.3632286995515695,0.3199386519889469,0.40885468706913897
+global-mmlu,native-bridge,Fine-tune to perform native-language reasoning,sw,Qwen3-8B,419,222,0.5298329355608592,0.4819887543821501,0.5771350601788087
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,hi,Qwen3-8B,494,371,0.7510121457489879,0.7110406684903825,0.787109888491095
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,id,Qwen3-8B,497,388,0.7806841046277666,0.7422288243656602,0.8148336853094517
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ms,Qwen3-8B,497,382,0.7686116700201208,0.7295603526190767,0.8035424792205464
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,am,Qwen3-8B,378,156,0.4126984126984127,0.3641886084537163,0.4629647860366593
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ig,Qwen3-8B,454,164,0.36123348017621143,0.31838208427336884,0.4064134807142357
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,sw,Qwen3-8B,434,220,0.5069124423963134,0.46002240399743577,0.5536811863755745
+global-mmlu,strategic-csw,Fine-tune to perform strategically code-switched reasoning,yo,Qwen3-8B,434,156,0.35944700460829493,0.31571791612673983,0.4056424129553864
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,hi,Qwen3-8B,496,368,0.7419354838709677,0.701671037013612,0.7784812107936155
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,id,Qwen3-8B,497,387,0.778672032193159,0.740114392942458,0.8129548370934058
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ms,Qwen3-8B,499,382,0.7655310621242485,0.7264167690163011,0.8005883045540051
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,am,Qwen3-8B,370,150,0.40540540540540543,0.35659885471453956,0.456155995374
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ig,Qwen3-8B,458,155,0.3384279475982533,0.2965967099327872,0.382947001067269
+global-mmlu,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,sw,Qwen3-8B,429,211,0.49184149184149184,0.4448165604812868,0.5390112363774708
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,hi,Qwen3-8B,491,366,0.745417515274949,0.7050829488917,0.7819417247772181
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,id,Qwen3-8B,498,379,0.7610441767068273,0.7216821992507569,0.7964097109134389
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,ms,Qwen3-8B,498,383,0.7690763052208835,0.730088210296997,0.8039449894107125
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,am,Qwen3-8B,377,160,0.4244031830238727,0.37552068658655313,0.47481073432411924
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,ig,Qwen3-8B,424,152,0.3584905660377358,0.31430246382169963,0.4052198089127637
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,sw,Qwen3-8B,402,184,0.4577114427860697,0.409639179226739,0.5065842640390177
+global-mmlu,parallel-prompts,Fine-tune to translate reasoning prompts into English,yo,Qwen3-8B,435,137,0.31494252873563217,0.2730739043369223,0.3600510049807663
+global-piqa-translated-instructions,baseline,Base reasoning model,hi,DeepSeek-R1-Distill-Llama-8B,99,80,0.8080808080808081,0.7195963938569909,0.8735496067880852
+global-piqa-translated-instructions,baseline,Base reasoning model,id,DeepSeek-R1-Distill-Llama-8B,99,84,0.8484848484848485,0.7649588925157852,0.9059767475581534
+global-piqa-translated-instructions,baseline,Base reasoning model,ms,DeepSeek-R1-Distill-Llama-8B,100,73,0.73,0.6356788323205499,0.8073041585042365
+global-piqa-translated-instructions,baseline,Base reasoning model,am,DeepSeek-R1-Distill-Llama-8B,82,50,0.6097560975609756,0.5015357010815031,0.7081531864011577
+global-piqa-translated-instructions,baseline,Base reasoning model,ig,DeepSeek-R1-Distill-Llama-8B,37,16,0.43243243243243246,0.28671719277157304,0.5908581890983191
+global-piqa-translated-instructions,baseline,Base reasoning model,sw,DeepSeek-R1-Distill-Llama-8B,81,47,0.5802469135802469,0.471536601425932,0.6816903725170137
+global-piqa-translated-instructions,baseline,Base reasoning model,yo,DeepSeek-R1-Distill-Llama-8B,92,49,0.532608695652174,0.4314045669897713,0.6311988206655144
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,hi,DeepSeek-R1-Distill-Llama-8B,97,71,0.7319587628865979,0.6362205885733584,0.8100244432445008
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,id,DeepSeek-R1-Distill-Llama-8B,99,80,0.8080808080808081,0.7195963938569909,0.8735496067880852
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,ms,DeepSeek-R1-Distill-Llama-8B,100,70,0.7,0.6041514536665332,0.7810511470506724
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,am,DeepSeek-R1-Distill-Llama-8B,83,40,0.4819277108433735,0.37763185922155507,0.5878224290787573
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,ig,DeepSeek-R1-Distill-Llama-8B,36,24,0.6666666666666666,0.5033399787115651,0.7978538117569469
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,sw,DeepSeek-R1-Distill-Llama-8B,85,44,0.5176470588235295,0.4129754550090091,0.6207925632093186
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,yo,DeepSeek-R1-Distill-Llama-8B,86,47,0.5465116279069767,0.44156169591429484,0.6474840531754035
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,hi,DeepSeek-R1-Distill-Llama-8B,81,54,0.6666666666666666,0.5585283506058686,0.7597122875833263
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,id,DeepSeek-R1-Distill-Llama-8B,99,77,0.7777777777777778,0.6863847893929328,0.8484189816804965
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,ms,DeepSeek-R1-Distill-Llama-8B,100,73,0.73,0.6356788323205499,0.8073041585042365
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,am,DeepSeek-R1-Distill-Llama-8B,81,42,0.5185185185185185,0.4113564870387571,0.6240035838711534
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,ig,DeepSeek-R1-Distill-Llama-8B,80,46,0.575,0.46569289846568857,0.6774343821039822
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,sw,DeepSeek-R1-Distill-Llama-8B,75,43,0.5733333333333334,0.46052792329276937,0.6789925798097526
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,yo,DeepSeek-R1-Distill-Llama-8B,74,36,0.4864864864864865,0.3761178964834877,0.5981888543110093
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,hi,DeepSeek-R1-Distill-Llama-8B,98,68,0.6938775510204082,0.5967555815878501,0.7763734018343552
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,id,DeepSeek-R1-Distill-Llama-8B,100,80,0.8,0.7111708344068411,0.8666330666689676
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,ms,DeepSeek-R1-Distill-Llama-8B,100,72,0.72,0.6251197129007884,0.7986031478881379
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,am,DeepSeek-R1-Distill-Llama-8B,77,42,0.5454545454545454,0.4347308429329509,0.6518583911322824
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,ig,DeepSeek-R1-Distill-Llama-8B,39,23,0.5897435897435898,0.4341862288289696,0.7292068999927482
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,sw,DeepSeek-R1-Distill-Llama-8B,79,47,0.5949367088607594,0.48473153991475776,0.6963372173661428
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,hi,DeepSeek-R1-Distill-Llama-8B,99,79,0.797979797979798,0.7084558888292174,0.8652427019586431
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,id,DeepSeek-R1-Distill-Llama-8B,100,77,0.77,0.6784561697712621,0.8415673411969655
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ms,DeepSeek-R1-Distill-Llama-8B,100,76,0.76,0.6676766365018553,0.8330867444305122
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,am,DeepSeek-R1-Distill-Llama-8B,88,38,0.4318181818181818,0.3333267705632289,0.5360132839819837
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ig,DeepSeek-R1-Distill-Llama-8B,40,24,0.6,0.44595893660346186,0.7365167431570808
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,sw,DeepSeek-R1-Distill-Llama-8B,75,51,0.68,0.5678893670539183,0.7745700496522717
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,yo,DeepSeek-R1-Distill-Llama-8B,92,46,0.5,0.39989831509207535,0.6001016849079247
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,hi,DeepSeek-R1-Distill-Llama-8B,100,75,0.75,0.656955364519384,0.8245478863771232
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,id,DeepSeek-R1-Distill-Llama-8B,99,80,0.8080808080808081,0.7195963938569909,0.8735496067880852
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ms,DeepSeek-R1-Distill-Llama-8B,100,76,0.76,0.6676766365018553,0.8330867444305122
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,am,DeepSeek-R1-Distill-Llama-8B,86,44,0.5116279069767442,0.40776720835377317,0.6144942289186515
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ig,DeepSeek-R1-Distill-Llama-8B,38,25,0.6578947368421053,0.49892103551783074,0.7878758482004059
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,sw,DeepSeek-R1-Distill-Llama-8B,81,51,0.6296296296296297,0.5208373389089231,0.7266831574604506
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,hi,DeepSeek-R1-Distill-Llama-8B,99,77,0.7777777777777778,0.6863847893929328,0.8484189816804965
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,id,DeepSeek-R1-Distill-Llama-8B,100,82,0.82,0.7333264161369926,0.8829977450105364
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,ms,DeepSeek-R1-Distill-Llama-8B,100,70,0.7,0.6041514536665332,0.7810511470506724
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,am,DeepSeek-R1-Distill-Llama-8B,67,35,0.5223880597014925,0.4048519492604335,0.6374961340504037
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,ig,DeepSeek-R1-Distill-Llama-8B,63,31,0.49206349206349204,0.37266808813984664,0.6123711372504527
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,sw,DeepSeek-R1-Distill-Llama-8B,72,42,0.5833333333333334,0.46807697931465553,0.6901478252526017
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,yo,DeepSeek-R1-Distill-Llama-8B,76,42,0.5526315789473685,0.4410051506448649,0.6591934193482787
+global-piqa-translated-instructions,baseline,Base reasoning model,hi,Phi-4-reasoning,99,94,0.9494949494949495,0.8871729731375114,0.9782367655085832
+global-piqa-translated-instructions,baseline,Base reasoning model,id,Phi-4-reasoning,100,95,0.95,0.8882495307680808,0.9784563208456319
+global-piqa-translated-instructions,baseline,Base reasoning model,ms,Phi-4-reasoning,100,83,0.83,0.7445199523239887,0.8910643388594006
+global-piqa-translated-instructions,baseline,Base reasoning model,am,Phi-4-reasoning,90,51,0.5666666666666667,0.46364097523724423,0.6642342746875122
+global-piqa-translated-instructions,baseline,Base reasoning model,ig,Phi-4-reasoning,97,50,0.5154639175257731,0.41733126403966847,0.6124184047481886
+global-piqa-translated-instructions,baseline,Base reasoning model,sw,Phi-4-reasoning,98,81,0.826530612244898,0.7396490798496071,0.888778681703581
+global-piqa-translated-instructions,baseline,Base reasoning model,yo,Phi-4-reasoning,99,49,0.494949494949495,0.3985079979139775,0.5917682971574149
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,hi,Phi-4-reasoning,100,93,0.93,0.862504852609265,0.9656807389327274
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,id,Phi-4-reasoning,100,95,0.95,0.8882495307680808,0.9784563208456319
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,ms,Phi-4-reasoning,100,86,0.86,0.7786281178903616,0.9147365634006086
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,am,Phi-4-reasoning,86,54,0.627906976744186,0.5223383164148251,0.7225374935818455
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,ig,Phi-4-reasoning,96,53,0.5520833333333334,0.452516385977474,0.6476424069540182
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,sw,Phi-4-reasoning,99,83,0.8383838383838383,0.7534877137077101,0.8980005165090128
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,yo,Phi-4-reasoning,93,46,0.4946236559139785,0.39525893983600857,0.5944149042780961
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,hi,Phi-4-reasoning,100,94,0.94,0.8752318455410406,0.9722138760368118
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,id,Phi-4-reasoning,100,95,0.95,0.8882495307680808,0.9784563208456319
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,ms,Phi-4-reasoning,99,83,0.8383838383838383,0.7534877137077101,0.8980005165090128
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,am,Phi-4-reasoning,91,54,0.5934065934065934,0.49069436047008386,0.6885521442904551
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,ig,Phi-4-reasoning,99,68,0.6868686868686869,0.5899849550902321,0.7697921272682566
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,sw,Phi-4-reasoning,99,83,0.8383838383838383,0.7534877137077101,0.8980005165090128
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,yo,Phi-4-reasoning,96,54,0.5625,0.4627588262755407,0.6574317252422498
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,hi,Phi-4-reasoning,100,96,0.96,0.9016292856411208,0.9843366960084523
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,id,Phi-4-reasoning,100,93,0.93,0.862504852609265,0.9656807389327274
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,ms,Phi-4-reasoning,100,90,0.9,0.8256343384950865,0.9447708629393249
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,am,Phi-4-reasoning,96,57,0.59375,0.49373884894170256,0.6865469783349833
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,ig,Phi-4-reasoning,98,62,0.6326530612244898,0.5338875533526599,0.7214112247783229
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,sw,Phi-4-reasoning,100,84,0.84,0.7557973061072976,0.8990471151119521
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,hi,Phi-4-reasoning,100,95,0.95,0.8882495307680808,0.9784563208456319
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,id,Phi-4-reasoning,100,94,0.94,0.8752318455410406,0.9722138760368118
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ms,Phi-4-reasoning,100,84,0.84,0.7557973061072976,0.8990471151119521
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,am,Phi-4-reasoning,90,57,0.6333333333333333,0.5302230476398117,0.7255274522097012
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ig,Phi-4-reasoning,96,63,0.65625,0.5568803111840908,0.7435960676103857
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,sw,Phi-4-reasoning,100,83,0.83,0.7445199523239887,0.8910643388594006
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,yo,Phi-4-reasoning,93,57,0.6129032258064516,0.5113098270830408,0.7055394465207608
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,hi,Phi-4-reasoning,100,94,0.94,0.8752318455410406,0.9722138760368118
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,id,Phi-4-reasoning,100,95,0.95,0.8882495307680808,0.9784563208456319
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ms,Phi-4-reasoning,100,89,0.89,0.8136870349691969,0.9374580364293543
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,am,Phi-4-reasoning,88,46,0.5227272727272727,0.41961959494387296,0.6239337202077226
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ig,Phi-4-reasoning,96,51,0.53125,0.4321560201442166,0.6279392556146787
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,sw,Phi-4-reasoning,100,84,0.84,0.7557973061072976,0.8990471151119521
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,hi,Phi-4-reasoning,100,94,0.94,0.8752318455410406,0.9722138760368118
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,id,Phi-4-reasoning,100,96,0.96,0.9016292856411208,0.9843366960084523
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,ms,Phi-4-reasoning,100,81,0.81,0.7222115462093562,0.8748524849023126
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,am,Phi-4-reasoning,86,53,0.6162790697674418,0.5106287727439646,0.7119855999802814
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,ig,Phi-4-reasoning,98,58,0.5918367346938775,0.4928537159343792,0.683891592002455
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,sw,Phi-4-reasoning,99,82,0.8282828282828283,0.7421074301408758,0.8899333902186316
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,yo,Phi-4-reasoning,92,50,0.5434782608695652,0.44199785570563255,0.6414733278347482
+global-piqa-translated-instructions,baseline,Base reasoning model,hi,Qwen3-8B,100,85,0.85,0.7671644040916763,0.9069401471634337
+global-piqa-translated-instructions,baseline,Base reasoning model,id,Qwen3-8B,100,90,0.9,0.8256343384950865,0.9447708629393249
+global-piqa-translated-instructions,baseline,Base reasoning model,ms,Qwen3-8B,100,84,0.84,0.7557973061072976,0.8990471151119521
+global-piqa-translated-instructions,baseline,Base reasoning model,am,Qwen3-8B,100,63,0.63,0.5322052958094291,0.7181763946567546
+global-piqa-translated-instructions,baseline,Base reasoning model,ig,Qwen3-8B,98,56,0.5714285714285714,0.4725843630037067,0.664884209836053
+global-piqa-translated-instructions,baseline,Base reasoning model,sw,Qwen3-8B,100,73,0.73,0.6356788323205499,0.8073041585042365
+global-piqa-translated-instructions,baseline,Base reasoning model,yo,Qwen3-8B,99,48,0.48484848484848486,0.3888222679365345,0.5820066172776421
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,hi,Qwen3-8B,100,86,0.86,0.7786281178903616,0.9147365634006086
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,id,Qwen3-8B,100,89,0.89,0.8136870349691969,0.9374580364293543
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,ms,Qwen3-8B,100,80,0.8,0.7111708344068411,0.8666330666689676
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,am,Qwen3-8B,99,58,0.5858585858585859,0.48739797796284795,0.6779050058234848
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,ig,Qwen3-8B,99,56,0.5656565656565656,0.4673745665357267,0.6590335975361747
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,sw,Qwen3-8B,100,66,0.66,0.5627772885472462,0.7453847920265184
+global-piqa-translated-instructions,langbridge,Fine-tune for reasoning in English,yo,Qwen3-8B,99,53,0.5353535353535354,0.437630891722979,0.6304350427772756
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,hi,Qwen3-8B,86,70,0.813953488372093,0.7189498897582024,0.8821089165972619
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,id,Qwen3-8B,100,89,0.89,0.8136870349691969,0.9374580364293543
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,ms,Qwen3-8B,99,83,0.8383838383838383,0.7534877137077101,0.8980005165090128
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,am,Qwen3-8B,88,58,0.6590909090909091,0.5552645553272387,0.7496086507339318
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,ig,Qwen3-8B,84,51,0.6071428571428571,0.5002180659007764,0.7046965637246534
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,sw,Qwen3-8B,96,67,0.6979166666666666,0.5999149981303157,0.7806884150093542
+global-piqa-translated-instructions,mt,Fine-tune to perform machine translation,yo,Qwen3-8B,83,32,0.3855421686746988,0.2881115719314856,0.4930989206371591
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,hi,Qwen3-8B,100,87,0.87,0.7901964855992356,0.9224283257275949
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,id,Qwen3-8B,100,89,0.89,0.8136870349691969,0.9374580364293543
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,ms,Qwen3-8B,100,79,0.79,0.7002003116591013,0.858343459380847
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,am,Qwen3-8B,100,60,0.6,0.5020025867910618,0.6905987135675411
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,ig,Qwen3-8B,99,49,0.494949494949495,0.3985079979139775,0.5917682971574149
+global-piqa-translated-instructions,native-bridge,Fine-tune to perform native-language reasoning,sw,Qwen3-8B,100,72,0.72,0.6251197129007884,0.7986031478881379
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,hi,Qwen3-8B,100,87,0.87,0.7901964855992356,0.9224283257275949
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,id,Qwen3-8B,100,89,0.89,0.8136870349691969,0.9374580364293543
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ms,Qwen3-8B,100,82,0.82,0.7333264161369926,0.8829977450105364
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,am,Qwen3-8B,100,59,0.59,0.4920143005341078,0.6813268697886348
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,ig,Qwen3-8B,98,56,0.5714285714285714,0.4725843630037067,0.664884209836053
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,sw,Qwen3-8B,100,71,0.71,0.6146110882442887,0.7898516425087773
+global-piqa-translated-instructions,strategic-csw,Fine-tune to perform strategically code-switched reasoning,yo,Qwen3-8B,100,53,0.53,0.4328885697009936,0.6248918204065873
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,hi,Qwen3-8B,100,86,0.86,0.7786281178903616,0.9147365634006086
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,id,Qwen3-8B,100,90,0.9,0.8256343384950865,0.9447708629393249
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ms,Qwen3-8B,100,85,0.85,0.7671644040916763,0.9069401471634337
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,am,Qwen3-8B,100,60,0.6,0.5020025867910618,0.6905987135675411
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,ig,Qwen3-8B,100,53,0.53,0.4328885697009936,0.6248918204065873
+global-piqa-translated-instructions,synthetic-csw,Fine-tune to perform synthetically code-switched reasoning,sw,Qwen3-8B,100,75,0.75,0.656955364519384,0.8245478863771232
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,hi,Qwen3-8B,100,89,0.89,0.8136870349691969,0.9374580364293543
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,id,Qwen3-8B,100,89,0.89,0.8136870349691969,0.9374580364293543
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,ms,Qwen3-8B,100,79,0.79,0.7002003116591013,0.858343459380847
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,am,Qwen3-8B,99,62,0.6262626262626263,0.5279244532290263,0.7151681699861688
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,ig,Qwen3-8B,97,50,0.5154639175257731,0.41733126403966847,0.6124184047481886
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,sw,Qwen3-8B,100,74,0.74,0.6462901055081282,0.8159530153525186
+global-piqa-translated-instructions,parallel-prompts,Fine-tune to translate reasoning prompts into English,yo,Qwen3-8B,97,45,0.4639175257731959,0.3679483136280337,0.5626357925336326

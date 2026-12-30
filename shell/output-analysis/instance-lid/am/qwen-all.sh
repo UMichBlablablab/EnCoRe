@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=qwen-lid-am        # Job name                                                                               
+#SBATCH --job-name=qwen-lid-am
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -44,11 +44,6 @@ python scripts/count_csw.py \
   shell/output-analysis/instance-lid/am/qwen/lid-outputs-post-base-am-qwen-test-v13.jsonl \
   ${CSR_WORK}/reasoning-behavior/baseline_eval/am/Qwen/Qwen3-8B/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/am/qwen/lid-outputs-post-base-am-qwen-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/baseline_eval/am/Qwen/Qwen3-8B/base-am-Qwen3-8B-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/baseline_eval/am/Qwen/Qwen3-8B/csw-outputs-post-base-am-qwen-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/am/Qwen/Qwen3-8B/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/am/Qwen/Qwen3-8B/base-am-Qwen3-8B-test-v13.jsonl \
@@ -67,11 +62,6 @@ sed -n '496,989p' shell/output-analysis/instance-lid/am/lid-outputs-gathered.jso
 python scripts/count_csw.py \
   shell/output-analysis/instance-lid/am/qwen/lid-outputs-post-langbridge-am-qwen-test-v13.jsonl \
   ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/am/Qwen/Qwen3-8B/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/am/qwen/lid-outputs-post-langbridge-am-qwen-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/am/Qwen/Qwen3-8B/langbridge-am-Qwen3-8B-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/am/Qwen/Qwen3-8B/csw-outputs-post-langbridge-am-qwen-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/am/Qwen/Qwen3-8B/csw-ids.jsonl \

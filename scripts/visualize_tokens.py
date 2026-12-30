@@ -1,5 +1,4 @@
-"""
-Usage example:
+"""Usage example:
     python visualize_tokens.py /path/to/dataset --sample_size 500 histogram.png
     python visualize_tokens.py /path/to/dataset --in_col input_ids --out_col labels
 """
@@ -32,13 +31,11 @@ def main():
     
     ds = load_from_disk(args.dataset_path)
 
-    # Shuffle and sample
     if len(ds) == 0:
         raise ValueError(f"Dataset at {args.dataset_path!r} is empty.")
     
     sampled = ds.shuffle(seed=args.seed).select(range(min(args.sample_size, len(ds))))
 
-    # Validate requested column
     if args.in_col not in sampled.column_names or args.out_col not in sampled.column_names:
         raise KeyError(f"Columns {args.in_col!r} or {args.out_col!r} not found in dataset. Available columns: {sampled.column_names}")
 
@@ -47,7 +44,6 @@ def main():
     if len(col_vals_in) == 0 or len(col_vals_out) == 0:
         raise ValueError(f"Columns {args.in_col!r} or {args.out_col!r} are empty in the sampled dataset.")
 
-    # Compute lengths robustly for common types:
     first = col_vals_in[0]
     if isinstance(first, (list, tuple, np.ndarray)):
         lengths = np.array([
@@ -58,7 +54,6 @@ def main():
         raise TypeError(f"Unsupported element type in column {args.in_col!r}: {type(first)}. "
                             "Provide a tokenized column (lists of token ids) or raw text strings.")
 
-    # Compute statistics
     median = float(np.median(lengths))
     p95 = float(np.percentile(lengths, 95))
     p95_int = int(np.ceil(p95))
@@ -67,14 +62,12 @@ def main():
     print(f"Median token length: {median:.1f}")
     print(f"95th percentile token length: {p95:.1f} -> round up to {p95_int} tokens")
 
-    # Print every 5th percentile
     percentiles = np.arange(5, 100, 5)
     pct_vals = np.percentile(lengths, percentiles)
     print("Percentiles (every 5%):")
     for pctl, val in zip(percentiles, pct_vals):
         print(f"  {int(pctl):3d}th: {val:.1f} -> ceil {int(np.ceil(val))}")
 
-    # Print a random source text (not tokenized) that would be truncated under the 95% cutoff
     over_idx = np.where(lengths > p95_int)[0]
     if len(over_idx) > 0:
         rng = np.random.default_rng(args.seed)
@@ -85,7 +78,6 @@ def main():
     else:
         print("\nNo examples exceed the 95% token cutoff; nothing would be truncated.")
 
-    # Plot distribution
     plt.figure(figsize=(8, 5))
     plt.hist(lengths, bins=50, color="#4C72B0", edgecolor="black")
     plt.axvline(p95, color="red", linestyle="--", label=f"95th percentile = {p95_int}")

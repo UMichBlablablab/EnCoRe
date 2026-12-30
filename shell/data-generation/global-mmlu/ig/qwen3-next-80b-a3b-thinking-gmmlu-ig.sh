@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=gmmlu-ig        # Job name                                                                               
+#SBATCH --job-name=gmmlu-ig
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=48:00:00                   # Max wall time
+#SBATCH --time=48:00:00
 #SBATCH --mem-per-gpu=80G
 #SBATCH --gres=gpu:A100:4
 export CUDA_HOME=/usr/local/cuda-12.6

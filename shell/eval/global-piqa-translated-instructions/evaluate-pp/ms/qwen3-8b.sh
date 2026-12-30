@@ -1,12 +1,11 @@
 #!/bin/bash
-#SBATCH --job-name=qwen3-8b         # Job name                                                                               
+#SBATCH --job-name=qwen3-8b
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=02:00:00                   # Max wall time
+#SBATCH --time=02:00:00
 
 #SBATCH --gres=gpu:A6000:2
 
-# temporary patch until ${HF_HOME} is accessible from node-a again
 export HF_HOME=${CSR_WORK}/models
 export HF_DATASETS_CACHE=${CSR_WORK}/models
 export HF_HUB_CACHE=${CSR_WORK}/models
@@ -14,8 +13,6 @@ export VLLM_CACHE_ROOT=${CSR_WORK}/models
 
 start_time=$(date +%s)
 
-# see ${CSR_ROOT}/figures/parallel-prompts/ms/qwen3-8b-v4.png
-# for recommended cutoff_len (= in_len + out_len)
 python scripts/evaluate_reasoning.py \
     --model_path Qwen/Qwen3-8B \
     --lora_path ${CSR_WORK2}/Qwen3-8B/pp-ms-qwen3-8b-v4 \

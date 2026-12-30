@@ -1,6 +1,4 @@
 #!/bin/bash
-# Step 5: append the answer box to the filtered improved Swahili answer translations.
-# Run from the repo root after filter-sw-mt-outputs-gemma.sh. Refuses to overwrite.
 set -euo pipefail
 
 SW=${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/google/gemma-4-26B-A4B-it

@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=qwen3-8b          # Job name                                                                               
+#SBATCH --job-name=qwen3-8b
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=02:00:00                   # Max wall time
+#SBATCH --time=02:00:00
 
 #SBATCH --gres=gpu:A6000:2
 
@@ -11,7 +11,6 @@ export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
 start_time=$(date +%s)
-
 
 python scripts/evaluate_reasoning.py \
     --model_path Qwen/Qwen3-8B \

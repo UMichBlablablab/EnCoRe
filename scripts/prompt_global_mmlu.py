@@ -1,28 +1,11 @@
-# prompt_global_mmlu.py
-"""
-Script to generate responses for Global MMLU dataset using vLLM.
+"""Script to generate responses for Global MMLU dataset using vLLM.
 
 Usage examples:
     # Basic usage with DeepSeek model
-    python prompt_global_mmlu.py \
-        --language "en" \
-        --output_dir "outputs/global_mmlu" \
-        --model_dir "deepseek-ai/DeepSeek-R1-Distill-Llama-70B" \
-        --temp 0.7 \
-        --top_p 0.95 \
-        --max_toks 8192 \
-        --top_k 50
+    python prompt_global_mmlu.py         --language "en"         --output_dir "outputs/global_mmlu"         --model_dir "deepseek-ai/DeepSeek-R1-Distill-Llama-70B"         --temp 0.7         --top_p 0.95         --max_toks 8192         --top_k 50
 
     # With exclusion filter
-    python prompt_global_mmlu.py \
-        --language "es" \
-        --output_dir "outputs/global_mmlu" \
-        --model_dir "Qwen/Qwen3-30B-A3B-Thinking-2507" \
-        --temp 0.5 \
-        --top_p 0.9 \
-        --max_toks 4096 \
-        --top_k 40 \
-        --exclude "path/to/excluded_samples"
+    python prompt_global_mmlu.py         --language "es"         --output_dir "outputs/global_mmlu"         --model_dir "Qwen/Qwen3-30B-A3B-Thinking-2507"         --temp 0.5         --top_p 0.9         --max_toks 4096         --top_k 40         --exclude "path/to/excluded_samples"
 """
 
 import argparse
@@ -38,8 +21,8 @@ from utils import filter_ids
 from transformers import AutoTokenizer
 from vllm import LLM, SamplingParams
 
-CACHE_DIR = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models/")  # Set your Hugging Face home directory
-MODELS = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models/")  # Set your Hugging Face models directory
+CACHE_DIR = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models/")
+MODELS = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models/")
 
 os.environ["HF_HOME"] = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models/")
 os.environ["HF_DATASETS_CACHE"] = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models/")
@@ -49,7 +32,7 @@ PROMPTS = "data/global_mmlu_lite/MMLU subject translations - all.csv"
 
 def get_response(model_str, model, tokenizer, inputs, temp, top_p, max_toks, top_k):
     if top_k is None:
-        top_k = 50  # default value used in DeepSeek-R1 evaluation
+        top_k = 50
         
     if model_str == "deepseek-ai/DeepSeek-R1-Distill-Llama-70B":
         return get_response_deepseek_distill(model, tokenizer, inputs, temp, top_p, max_toks, top_k)
@@ -66,17 +49,11 @@ def get_response(model_str, model, tokenizer, inputs, temp, top_p, max_toks, top
     elif model_str == "Qwen/Qwen3-Next-80B-A3B-Thinking":
         return get_response_qwen3(model, tokenizer, inputs, temp, top_p, max_toks, top_k)
     elif model_str == "google/gemma-4-26B-A4B-it":
-        return get_response_gemma4(model, tokenizer, inputs, temp, top_p, max_toks, top_k) # uses same format at Qwen 3 models
+        return get_response_gemma4(model, tokenizer, inputs, temp, top_p, max_toks, top_k)
     else:
         raise ValueError("Model not supported: {}".format(model_str))
 
 def get_response_gemma4(model, tokenizer, inputs, temp, top_p, max_toks, top_k):
-    # google/gemma-4-26B-A4B-it
-    # Gemma 4's chat template defaults to enable_thinking=False, which renders an already-closed,
-    # empty "<|channel>thought\n<channel|>" block -- the model then answers with no CoT at all.
-    # We need enable_thinking=True to get a real thinking trace, and skip_special_tokens=False so
-    # the "<|channel>"/"<channel|>" markers that delimit thought vs. final answer survive
-    # detokenization (see gather_gmmlu in ingest_data.py, which splits on them).
     sampling_params = SamplingParams(temperature=temp, top_p=top_p, max_tokens=max_toks, top_k=top_k,
                                       skip_special_tokens=False)
 
@@ -100,14 +77,12 @@ def get_response_gemma4(model, tokenizer, inputs, temp, top_p, max_toks, top_k):
 
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params,
             chat_template_kwargs={"enable_thinking": True}))
     
 def get_response_qwen3(model, tokenizer, inputs, temp, top_p, max_toks, top_k):
-    # Qwen/Qwen3-30B-A3B-Thinking-2507
     sampling_params = SamplingParams(temperature=temp, top_p=top_p, max_tokens=max_toks, top_k=top_k)
 
     conversations = []
@@ -128,14 +103,11 @@ def get_response_qwen3(model, tokenizer, inputs, temp, top_p, max_toks, top_k):
         
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params,))
     
 def get_response_deepseek_distill(model, tokenizer, inputs, temp, top_p, max_toks, top_k):
-    # max_tokens – Maximum number of tokens to generate per output sequence
-    # for DeepSeek this is 32K (for CoT) + 4k (for final response after CoT) = 36K
     sampling_params = SamplingParams(temperature=temp, top_p=top_p, max_tokens=max_toks, top_k=top_k)
 
     conversations = []
@@ -149,39 +121,30 @@ def get_response_deepseek_distill(model, tokenizer, inputs, temp, top_p, max_tok
         conversation.append(user_message)
 
         if len(prefill_list) > 0:
-            # need to manually add special tokens
             assistant_message = {"role": "assistant", "content": '<think>\n' + prefill_list.pop(0)}
             conversation.append(assistant_message)
 
-            cot = False # switch off to avoid adding generation prompt twice
+            cot = False
 
         conversations.append(conversation)
 
         prompt = tokenizer.apply_chat_template(
                         conversation,
-                        tokenize=False,            # set to True if you want token IDs instead
-                        add_generation_prompt=cot,  # set based on your CoT setting
+                        tokenize=False,
+                        add_generation_prompt=cot,
                         )
         
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params,
             ))
 
 def save_outputs(prompts, outputs, sample_ids, output_dir):
-    # https://docs.vllm.ai/en/latest/models/generative_models.html?h=llm.chat#llmchat
     for prompt, output, id, path in tqdm.tqdm(zip(prompts, outputs, sample_ids, output_dir), total=len(sample_ids), desc="Saving outputs"):
-        # save the output to a file
-        # use the sample_id as the filename
         txt = output.outputs[0].text
 
-        # Gemma 4 is generated with skip_special_tokens=False (so the "<|channel>"/"<channel|>"
-        # thought markers survive for gather_gmmlu to split on); strip the trailing turn/eos
-        # markers that come along with that. No-op for the other models, which keep the default
-        # skip_special_tokens=True and never emit these.
         while True:
             stripped = txt.removesuffix("<eos>").removesuffix("<turn|>").rstrip("\n")
             if stripped == txt:
@@ -199,21 +162,7 @@ def save_outputs(prompts, outputs, sample_ids, output_dir):
 def load_model(model, *, gpu_memory_utilization=None, max_model_len=None,
                enforce_eager=None, tensor_parallel_size=None,
                disable_custom_all_reduce=None):
-    """Build the vLLM engine for `model`.
-
-    The keyword-only arguments all default to None, meaning "don't pass this to
-    vLLM" -- so an unmodified call gets exactly the same engine as before these
-    arguments existed. Set them to fit a large model onto smaller/fewer GPUs, e.g.
-    Qwen3-Next-80B-A3B on 48GB A6000s instead of 80GB A100s: at tensor_parallel_size=4
-    its bf16 weights take ~38 GiB/GPU, which leaves too little headroom under vLLM's
-    default gpu_memory_utilization (0.9) and its default max_model_len (the model
-    config's 262144) for the KV cache to fit -- vLLM refuses to start in that case.
-
-    disable_custom_all_reduce=True is for tensor-parallel jobs landing on a
-    cross-socket GPU pair (node-b's `SYS`-linked pairs in `nvidia-smi topo -m`,
-    e.g. GPU3/GPU7), where vLLM's custom all-reduce hangs the first forward
-    pass after CUDA graph capture instead of erroring.
-    """
+    """Build the vLLM engine for `model`."""
     print("Loading model: ", model)
 
     num_gpus = len(os.environ["CUDA_VISIBLE_DEVICES"].split(","))
@@ -226,7 +175,6 @@ def load_model(model, *, gpu_memory_utilization=None, max_model_len=None,
     kwargs = {"model": model, "download_dir": CACHE_DIR, "tensor_parallel_size": num_gpus}
 
     if model == "mistralai/Mistral-Small-3.1-24B-Instruct-2503":
-        # note that running this model on GPU requires over 60 GB of GPU RAM
         kwargs["tokenizer_mode"] = "mistral"
 
     if gpu_memory_utilization is not None:
@@ -285,7 +233,6 @@ def main(language, output_dir, model_dir, temp, top_p, max_toks, top_k, exclude)
     print("Generating responses for {} split".format(language))
     prompts, outputs = get_response(model_dir, llm, tokenizer, input_list, temp, top_p, max_toks, top_k)
 
-    # save outputs, including prompts
     save_outputs(prompts, outputs, sample_ids, file_prefixes)
 
 if __name__ == "__main__":

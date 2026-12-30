@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=phi-acc-ig        # Job name                                                                               
+#SBATCH --job-name=phi-acc-ig
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -15,10 +15,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
-
-# python scripts/concat_input_jsonl.py \
-#     shell/output-analysis/csw-acc/ig/phi/phi-ig.txt \
-#     --output shell/output-analysis/csw-acc/ig/phi/phi-ig.jsonl
 
 python scripts/lid.py \
     shell/output-analysis/csw-acc/ig/phi/phi-ig.jsonl \

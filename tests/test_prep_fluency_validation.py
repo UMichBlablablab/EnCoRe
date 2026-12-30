@@ -1,14 +1,7 @@
-# test_prep_fluency_validation.py
-#
-# scripts/prep_fluency_validation.py turns a reference-scored code-switching
-# dataset into the JSONL that `scripts/lid.py --task fluency` reads (rows with an
-# `id` and a `thinking` field), keeping the dataset's own fluency score alongside
-# as `reference_score` so scripts/analyze_fluency_validation.py can correlate the
-# judge's scores against it.
-#
-# The SwitchLingua adapter is tested on small hand-written CSVs in the dataset's
-# real column layout: `data_generation_result` is a Python-literal list of
-# utterances and `fluency_result` a Python-literal dict holding `fluency_score`.
+# scripts/prep_fluency_validation.py turns a reference-scored code-switching dataset into the
+# JSONL that `scripts/lid.py --task fluency` reads (rows with an `id` and a `thinking` field),
+# keeping the dataset's own fluency score alongside as `reference_score` so
+# scripts/analyze_fluency_validation.py can correlate the judge's scores against it.
 import json
 
 import pandas as pd
@@ -38,7 +31,6 @@ def _read_jsonl(path):
         return [json.loads(line) for line in f]
 
 
-# 1. Parsing one SwitchLingua row.
 def test_parse_text_joins_the_utterance_list_with_newlines():
     cell = repr(["El hueso fue descubierto. It's fascinating.", "Otro ejemplo, you know?"])
 
@@ -59,9 +51,9 @@ def test_parse_reference_score_reads_fluency_score():
 
 
 @pytest.mark.parametrize("cell", [
-    "{'errors': []}",                 # no score key
-    "{'fluency_score': 'high'}",      # non-numeric
-    "{'fluency_score': 8",            # malformed literal
+    "{'errors': []}",
+    "{'fluency_score': 'high'}",
+    "{'fluency_score': 8",
     "not a dict",
     None,
 ])
@@ -69,7 +61,6 @@ def test_parse_reference_score_returns_none_rather_than_guessing(cell):
     assert pfv.parse_reference_score(cell) is None
 
 
-# 2. Loading a language file: unparseable rows are dropped and counted.
 def test_load_switchlingua_language_drops_and_counts_bad_rows(tmp_path):
     path = _write_csv(tmp_path / "Spanish_eng.csv", [
         _row(["uno one"], 8),
@@ -101,9 +92,6 @@ def test_load_switchlingua_language_record_schema(tmp_path):
 
 
 def test_ids_use_the_source_row_number_and_contain_no_slash(tmp_path):
-    # lid.py makedirs(dirname(id)) for every row, so ids must not contain "/".
-    # The row number is the position in the source CSV, so an id still points at
-    # the same source row when earlier rows were dropped.
     path = _write_csv(tmp_path / "Spanish_eng.csv", [
         {**_row(["malo"], 8), "fluency_result": "garbage"},
         _row(["bueno good"], 8),
@@ -115,7 +103,6 @@ def test_ids_use_the_source_row_number_and_contain_no_slash(tmp_path):
     assert "/" not in records[0]["id"]
 
 
-# 3. Sampling.
 def _records(scores):
     return [{"id": f"r{i}", "reference_score": s} for i, s in enumerate(scores)]
 
@@ -140,8 +127,6 @@ def test_sample_records_returns_everything_when_n_exceeds_the_pool():
 
 
 def test_sample_records_balance_scores_spreads_across_score_levels():
-    # 90 rows at 8, 5 at 3, 5 at 10: a plain sample of 15 is nearly all 8s; a
-    # balanced one takes every rare-level row and fills the rest from the 8s.
     records = _records([8] * 90 + [3] * 5 + [10] * 5)
 
     sample = pfv.sample_records(records, n=15, seed=0, balance_scores=True)
@@ -152,7 +137,6 @@ def test_sample_records_balance_scores_spreads_across_score_levels():
 
 
 def test_sample_records_balance_scores_redistributes_unused_quota():
-    # Level 3 has only 2 rows, so its unused share goes to the other levels.
     records = _records([8] * 50 + [3] * 2 + [10] * 50)
 
     sample = pfv.sample_records(records, n=12, seed=0, balance_scores=True)
@@ -161,7 +145,6 @@ def test_sample_records_balance_scores_redistributes_unused_quota():
     assert counts == {3: 2, 8: 5, 10: 5}
 
 
-# 4. End to end.
 def _dataset_dir(tmp_path, filenames=None):
     filenames = filenames or pfv.SWITCHLINGUA_FILES
     data_dir = tmp_path / "switchlingua"
@@ -174,8 +157,8 @@ def _dataset_dir(tmp_path, filenames=None):
 def test_switchlingua_files_cover_the_ten_validation_languages():
     assert sorted(pfv.SWITCHLINGUA_FILES) == ["ar", "de", "es", "fr", "hi", "it", "ja", "ko", "ru", "zh"]
     assert pfv.SWITCHLINGUA_FILES["it"] == "Italian_eng.csv"
-    assert pfv.SWITCHLINGUA_FILES["de"] == "German_Eng.csv"   # not German_French.csv
-    assert pfv.SWITCHLINGUA_FILES["zh"] == "Chinese_eng.csv"  # Mandarin, not Can_Eng.csv
+    assert pfv.SWITCHLINGUA_FILES["de"] == "German_Eng.csv"
+    assert pfv.SWITCHLINGUA_FILES["zh"] == "Chinese_eng.csv"
 
 
 def test_main_writes_n_per_language_rows(tmp_path):

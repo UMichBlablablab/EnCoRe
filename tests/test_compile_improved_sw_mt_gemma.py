@@ -1,12 +1,5 @@
-# test_compile_improved_sw_mt_gemma.py
-#
 # Tests for shell/data-generation/global-mmlu/sw/compile-improved-sw-mt-gemma.sh (step 3 of the
 # Gemma Swahili MT post-processing) and filter-sw-mt-outputs-gemma.sh (step 4).
-#
-# The answers branch (feeds `langbridge`) and the CoT branch (feeds `native-bridge`) finish at
-# different times, so both scripts take `--only {answers,cot,both}` (default `both`). The CoT merge
-# used to be `cat "$COT"/part*/...`, which silently merged whatever parts existed and, through the
-# refuse-if-exists guard, locked the truncated file in; it now requires all 20 parts.
 import os
 import subprocess
 
@@ -37,8 +30,6 @@ class Env:
         self.cot.mkdir(parents=True)
         self.log = tmp_path / "python-args.txt"
         shim = tmp_path / "fake-python"
-        # The shim creates the output file a real run would write: the last argument, when it
-        # is a path. (A trailing option value such as "10" must not become a file in the cwd.)
         shim.write_text(f'#!/bin/bash\necho "$@" >> "{self.log}"\n'
                         'case "${@: -1}" in */*) touch "${@: -1}" ;; esac\n')
         shim.chmod(0o755)
@@ -71,8 +62,6 @@ def _scripts_called(env):
     return [os.path.basename(c[0]) for c in env.calls()]
 
 
-# ---------------------------------------------------------------- step 3: compile
-
 def test_only_answers_runs_just_the_answers_pair(env):
     env.write_answers()
 
@@ -92,7 +81,6 @@ def test_only_answers_runs_just_the_answers_pair(env):
 
 
 def test_only_answers_succeeds_with_cot_parts_missing(env):
-    # The regression that motivates --only: CoT is unfinished, answers must still go through.
     env.write_answers()
     env.write_cot_parts(PARTS[:4])
 
@@ -124,7 +112,7 @@ def test_missing_cot_part_fails_naming_it_before_writing(env, args):
     assert r.returncode != 0
     assert "part1-1" in r.stderr
     assert not (env.cot / "improved-mt-rr-outputs.jsonl").exists()
-    assert env.calls() == []  # nothing ran, not even the answers half of `both`
+    assert env.calls() == []
     assert not list(env.sw.glob("*v14*"))
 
 
@@ -139,7 +127,6 @@ def test_no_flag_is_both(env):
         "assemble_improved_mt.py", "add_metadata2improved_mt.py",
         "assemble_improved_mt.py", "add_metadata2improved_mt.py",
     ]
-    # CoT branch first, then answers (calls are grouped per branch; inputs/outputs are disjoint).
     assert env.calls()[0][1] == str(env.cot / "improved-mt-rr-outputs.jsonl")
     assert env.calls()[2][1] == str(env.ans / "improved-mt-rr-outputs.jsonl")
 
@@ -188,8 +175,6 @@ def test_existing_cot_output_blocks_only_cot(env):
     assert (env.cot / "improved-mt-rr-outputs.jsonl").read_text() == "precious\n"
     assert env.calls() == []
 
-
-# ---------------------------------------------------------------- step 4: filter
 
 def _filter_calls(env):
     return [c for c in env.calls() if c[0] == "scripts/filter_translations.py"]

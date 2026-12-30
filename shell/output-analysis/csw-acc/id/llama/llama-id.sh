@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=llama-acc-id        # Job name                                                                               
+#SBATCH --job-name=llama-acc-id
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A6000:2
 
@@ -15,10 +15,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
-
-# python scripts/concat_input_jsonl.py \
-#     shell/output-analysis/csw-acc/id/llama/llama-id.txt \
-#     --output shell/output-analysis/csw-acc/id/llama/llama-id.jsonl
 
 python scripts/lid.py \
     shell/output-analysis/csw-acc/id/llama/llama-id.jsonl \
@@ -88,7 +84,6 @@ python scripts/gather_csw.py \
     shell/output-analysis/csw-acc/id/llama/accuracy-outputs-strategic.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/accuracy-outputs-strategic-csw-ids.jsonl
 
-
 cat shell/output-analysis/csw-acc/id/llama/accuracy-outputs.jsonl \
     | grep csw-outputs-post-synthetic-id-llama-test-v13.jsonl \
     > shell/output-analysis/csw-acc/id/llama/accuracy-outputs-synthetic.jsonl
@@ -97,7 +92,6 @@ python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-ids.jsonl \
     shell/output-analysis/csw-acc/id/llama/accuracy-outputs-synthetic.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/accuracy-outputs-synthetic-csw-ids.jsonl
-
 
 end_time=$(date +%s)
 elapsed=$((end_time - start_time))

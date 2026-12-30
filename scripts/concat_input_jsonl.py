@@ -3,17 +3,8 @@ import json
 from pathlib import Path
 
 def concat_jsonl(input_list_file, output_file=None, full_path=False):
-    """
-    Concatenate multiple JSONL files listed in a text file and add a 'source_file' field to each line.
-
-    Args:
-        input_list_file: Path to a text file containing JSONL file paths (one per line)
-        output_file: Optional output file path. If None, prints to stdout
-        full_path: If True, stamp the full input path into 'source_file' instead of just
-            the basename. Useful when multiple listed files share a basename (e.g. several
-            Global PIQA conditions each named csw-outputs-global-piqa-nonparallel.jsonl)
-            and need to remain distinguishable downstream.
-    """
+    """Concatenate multiple JSONL files listed in a text file and add a 'source_file' field to
+    each line."""
     output = open(output_file, 'w') if output_file is not None else None
 
     try:

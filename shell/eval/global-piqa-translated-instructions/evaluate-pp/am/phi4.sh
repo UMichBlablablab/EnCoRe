@@ -1,12 +1,11 @@
 #!/bin/bash
-#SBATCH --job-name=phi4        # Job name                                                                               
+#SBATCH --job-name=phi4
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=02:00:00                   # Max wall time
+#SBATCH --time=02:00:00
 
 #SBATCH --gres=gpu:A6000:2
 
-# temporary patch until ${HF_HOME} is accessible from node-a again
 export HF_HOME=${CSR_WORK}/models
 export HF_DATASETS_CACHE=${CSR_WORK}/models
 export HF_HUB_CACHE=${CSR_WORK}/models

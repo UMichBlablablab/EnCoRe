@@ -1,7 +1,3 @@
-# Unit tests for notebooks/paper-heatmap-helpers.R -- the pure data-shaping helpers behind
-# notebooks/paper-heatmap-3panel.R (the paper's three-panel intervention x behavior
-# heatmap). In-memory fixtures only, no CSVs, no plotting.
-#
 # Run all tests in this directory with: bash tests/run-tests.sh
 
 library(testthat)
@@ -11,16 +7,12 @@ source(file.path(repo_root, "notebooks", "pooled-lmer-helpers.R"))
 source(file.path(repo_root, "notebooks", "pooled-lmer-plot-helpers.R"))
 source(file.path(repo_root, "notebooks", "paper-heatmap-helpers.R"))
 
-# --- fixtures ------------------------------------------------------------------
-
 SCOPES <- c("pooled", "global-mmlu", "global-piqa")
 SHOWN_DVS <- c("accuracy_rating", "switch_reasoning_answer", "m_index", "memory", "burstiness",
                "fluency_rating", "i_index", "switch_prompt_reasoning", "intra_reasoning_csw")
 ALL_DVS <- c(SHOWN_DVS, "cmi")
 CONDS <- CONDITION_LEVELS[-1]
 
-# DV coefficients: both the full fit (estimate 99, p = 0.5) and its _vif-dropped refit for
-# every (scope, dv), exactly as pooled_csw_dv_coefs_<tag>.csv has them, plus an intercept.
 make_dv_coefs <- function() {
   rows <- list()
   for (s in SCOPES) for (dv in ALL_DVS) {
@@ -36,9 +28,6 @@ make_dv_coefs <- function() {
   do.call(rbind, rows)
 }
 
-# Behavior -> accuracy coefficients (boundary coding, adjusted_vif-dropped, cmi_w dropped
-# as in pooled_glmer_coefs_final.csv). fluency_w and i_index_w are negative everywhere;
-# the "adjusted" rows (estimate -5, with cmi_w) must be ignored.
 make_orient_coefs <- function() {
   terms <- c("accuracy_w", "switch_reasoning_answer", "m_index_w", "memory_w", "burstiness_w",
              "fluency_w", "i_index_w", "switch_prompt_reasoning", "intra_reasoning_csw")
@@ -54,8 +43,6 @@ make_orient_coefs <- function() {
   full$estimate <- -5
   do.call(rbind, c(rows, list(full)))
 }
-
-# --- paper_heatmap_data ----------------------------------------------------------
 
 test_that("keeps only the vif-dropped DV fits' condition terms, one row per cell", {
   d <- paper_heatmap_data(make_dv_coefs(), make_orient_coefs())
@@ -107,8 +94,6 @@ test_that("errors when a shown DV is missing from a scope", {
   expect_error(paper_heatmap_data(dv, make_orient_coefs()), "missing")
 })
 
-# --- check_output_path -------------------------------------------------------------
-
 test_that("check_output_path refuses to overwrite unless forced", {
   f <- tempfile(fileext = ".pdf")
   expect_silent(check_output_path(f))
@@ -117,9 +102,6 @@ test_that("check_output_path refuses to overwrite unless forced", {
   expect_silent(check_output_path(f, force = TRUE))
 })
 
-# --- hatch_segments (dashed shading for behaviors with n.s. effect on accuracy) -------
-
-# make_orient_coefs() with memory_w made non-significant in global-piqa only.
 make_orient_coefs_ns <- function() {
   o <- make_orient_coefs()
   hit <- o$term == "memory_w" & o$scope == "global-piqa" & o$analysis == "adjusted_vif-dropped"
@@ -160,9 +142,6 @@ test_that("hatch_segments returns an empty frame when nothing is n.s.", {
   expect_true(all(c("x", "xend", "y", "yend", "fill_value", "panel") %in% names(h)))
 })
 
-# --- matrix-language rows (include_matrix = TRUE; --matrix-tag) ------------------------
-
-# DV fits for MATRIX_LANG_DVS, shaped like pooled_csw_dv_coefs_<matrix-tag>.csv.
 make_matrix_dv_coefs <- function() {
   rows <- list()
   for (s in SCOPES) for (dv in MATRIX_LANG_DVS) {
@@ -174,8 +153,6 @@ make_matrix_dv_coefs <- function() {
   do.call(rbind, rows)
 }
 
-# Orientation with the accuracy model's matrix_lang contrasts: English helps (+1.0, the
-# top row), other hurts (-0.5, the bottom row).
 make_orient_coefs_matrix <- function() {
   o <- make_orient_coefs()
   extra <- do.call(rbind, lapply(SCOPES, function(s) {
@@ -206,16 +183,14 @@ test_that("matrix rows are oriented by the matrix_lang contrasts", {
   top <- CONDS[length(CONDS)]
   en <- d[d$dv == "matrix_english" & d$scope == "pooled" & d$condition == top, ]
   ot <- d[d$dv == "matrix_other" & d$scope == "pooled" & d$condition == top, ]
-  expect_equal(en$fill_value, -1)  # negative estimate x helpful direction
-  expect_equal(ot$fill_value, 1)   # negative estimate x harmful direction
+  expect_equal(en$fill_value, -1)
+  expect_equal(ot$fill_value, 1)
 })
 
 test_that("include_matrix errors clearly when the matrix DV fits weren't supplied", {
   expect_error(paper_heatmap_data(make_dv_coefs(), make_orient_coefs_matrix(), include_matrix = TRUE),
                "matrix_english")
 })
-
-# --- legend wording -----------------------------------------------------------------
 
 test_that("the star key matches sig_stars()'s thresholds and names what the stars test", {
   for (p in c(0.04, 0.009, 0.0009)) {
@@ -229,10 +204,6 @@ test_that("the hatch key names the p >= .05 behavior -> accuracy criterion hatch
   expect_match(PAPER_HEATMAP_HATCH_KEY, "accuracy", fixed = TRUE)
 })
 
-# --- non-final fits (Gemma-teacher): plain dv:<x> fits, "adjusted" orientation, omitted rows ---
-
-# Like pooled_glmer_coefs_gemma-plus-noteacher-nointra-nomatrix.csv: analysis "adjusted"
-# only (--vif-mode=off), and no intra_reasoning_csw term (dropped by hand).
 make_orient_coefs_gemma <- function() {
   o <- make_orient_coefs()
   o <- o[o$analysis == "adjusted_vif-dropped" & o$term != "intra_reasoning_csw", ]
@@ -240,7 +211,6 @@ make_orient_coefs_gemma <- function() {
   o
 }
 
-# Like a --vif-mode=off DV run: only the plain dv:<x> fits, no _vif-dropped refits.
 make_dv_coefs_full_only <- function() {
   dv <- make_dv_coefs()
   dv <- dv[!grepl("_vif-dropped$", dv$analysis), ]
@@ -262,7 +232,6 @@ test_that("omit_dvs removes the row and skips its missing/unoriented checks", {
   expect_false("intra_reasoning_csw" %in% d$dv)
   expect_equal(nrow(d), length(SCOPES) * (length(SHOWN_DVS) - 1) * length(CONDS))
   expect_false(PAPER_HEATMAP_ROW_LABELS[["intra_reasoning_csw"]] %in% levels(d$label))
-  # Without the omission, the unoriented row still errors.
   expect_error(paper_heatmap_data(make_dv_coefs_full_only(), make_orient_coefs_gemma(),
                                   dv_analysis_suffix = "", orient_analysis = "adjusted"),
                "orientation")
@@ -281,8 +250,6 @@ test_that("omit_dvs rejects names that aren't heatmap rows", {
                "omit")
 })
 
-# --- paper_heatmap_out_name (default --out) -------------------------------------------
-
 test_that("paper_heatmap_out_name() reproduces the final figure's names by default", {
   expect_equal(paper_heatmap_out_name(), "heatmap-3panel-oriented_vif-dropped-en2xx_final.pdf")
   expect_equal(paper_heatmap_out_name(matrix = TRUE, hatched = TRUE),
@@ -294,8 +261,6 @@ test_that("paper_heatmap_out_name() names full-fit figures by their orienting ta
                                       dv_analysis = "full", hatched = TRUE),
                "heatmap-3panel-oriented-en2xx_gemma-plus-noteacher-nointra-nomatrix_hatched.pdf")
 })
-
-# --- scopes (single-panel versions) ----------------------------------------------------
 
 test_that("scopes restricts the panels, keeping the pooled-based row order", {
   full <- paper_heatmap_data(make_dv_coefs(), make_orient_coefs())
@@ -324,8 +289,6 @@ test_that("paper_heatmap_out_name() appends the scopes only when not all three a
                "heatmap-3panel-oriented-en2xx_gemma-plus-noteacher-nointra-nomatrix_global-mmlu_hatched.pdf")
 })
 
-# --- narrative style (--narrative) ----------------------------------------------------
-
 test_that("paper_condition_short() uses the paper's short condition names", {
   expect_equal(paper_condition_short(c("Fine-tune to perform machine translation",
                                        "Fine-tune to translate reasoning prompts into English",
@@ -340,12 +303,11 @@ test_that("paper_condition_group() separates translation tasks from reasoning de
   g <- paper_condition_group(c("Fine-tune to perform machine translation",
                                "Fine-tune to translate reasoning prompts into English",
                                "Fine-tune to perform native-language reasoning (Gemma demonstrations)"))
-  expect_equal(as.character(g), c("Translation tasks", "Translation tasks", "Reasoning demonstrations"))
-  expect_equal(levels(g), c("Translation tasks", "Reasoning demonstrations"))
+  expect_equal(as.character(g), c("Translation demonstrations", "Translation demonstrations", "Reasoning demonstrations"))
+  expect_equal(levels(g), c("Translation demonstrations", "Reasoning demonstrations"))
 })
 
 test_that("paper_text_colour() uses white text only on dark blue cells", {
-  # The orange end (HEATMAP_LOW) is light enough that black reads better there.
   expect_equal(paper_text_colour(c(-1, -0.7, 0, 0.5, 0.9, NA)),
                c("black", "black", "black", "black", "white", "black"))
 })
@@ -373,7 +335,6 @@ test_that("paper_heatmap_narrative() marks each row with the direction that pred
   up <- n$orient > 0
   expect_true(all(grepl("↑$", n$short_label[up])))
   expect_true(all(grepl("↓$", n$short_label[!up])))
-  # Row order (bottom -> top) is kept from paper_heatmap_data().
   base_order <- sub(" [↑↓]$", "", levels(n$short_label))
   expect_equal(base_order, unname(PAPER_HEATMAP_SHORT_ROW_LABELS[d$dv[match(levels(d$label), d$label)]]))
 })
@@ -382,7 +343,7 @@ test_that("paper_heatmap_narrative() adds short, grouped condition columns in th
   d <- paper_heatmap_data(make_dv_coefs(), make_orient_coefs(), scopes = "pooled")
   n <- paper_heatmap_narrative(d)
   expect_equal(levels(n$cond_short), paper_condition_short(levels(d$condition)))
-  expect_true(all(n$cond_group[n$condition == "Fine-tune to perform machine translation"] == "Translation tasks"))
+  expect_true(all(n$cond_group[n$condition == "Fine-tune to perform machine translation"] == "Translation demonstrations"))
   expect_equal(n$text_colour, paper_text_colour(n$fill_value))
 })
 
@@ -400,8 +361,6 @@ test_that("paper_heatmap_out_name() appends _narrative", {
                "heatmap-3panel-oriented-en2xx_gemma-plus-noteacher-nointra-nomatrix_pooled_narrative.pdf")
 })
 
-# --- --show-estimates (narrative cells print the unscaled SFT effect) -------------------
-
 test_that("paper_cell_label() prints a signed 2-significant-digit estimate before its stars", {
   expect_equal(paper_cell_label(c(0.1234, -0.014611, 1.234), c("***", "**", "*")),
                c("+0.12***", "−0.015**", "+1.2*"))
@@ -418,16 +377,14 @@ test_that("paper_heatmap_out_name() appends _est after _narrative only when aske
                "heatmap-3panel-oriented_vif-dropped-en2xx_final_pooled_narrative.pdf")
 })
 
-# --- --focused (significant rows only, direction blocks, 2-decimal estimates) -----------
-
 test_that("paper_cell_label_2dp() prints a signed 2-decimal estimate with its stars on the next line", {
   expect_equal(paper_cell_label_2dp(c(0.3712, -0.0093, 0.035, 1.234), c("***", "***", "**", "*")),
                c("+0.37\n***", "−0.01\n***", "+0.04\n**", "+1.23\n*"))
 })
 
-test_that("paper_cell_label_2dp() never prints a significant cell as zero", {
+test_that("paper_cell_label_2dp() keeps the sign of effects that round to zero", {
   expect_equal(paper_cell_label_2dp(c(-0.0041, 0.0047, -0.0049), c("***", "*", "**")),
-               c("−<0.01\n***", "+<0.01\n*", "−<0.01\n**"))
+               c("−0.00\n***", "+0.00\n*", "−0.00\n**"))
 })
 
 test_that("paper_cell_label_2dp() leaves non-significant cells blank", {
@@ -436,8 +393,6 @@ test_that("paper_cell_label_2dp() leaves non-significant cells blank", {
 
 MT <- "Fine-tune to perform machine translation"
 
-# Pooled narrative data with memory n.s. for accuracy and a distinct MT effect per behavior,
-# so the MT-based row order differs from the forest-based one.
 make_focused_input <- function() {
   dc <- make_dv_coefs()
   mt_est <- c(accuracy_rating = 0.05, switch_reasoning_answer = -0.7, m_index = 0.3, memory = 0.2,
@@ -477,14 +432,12 @@ test_that("paper_heatmap_focused() orders rows within each block by the MT effec
     shown <- rev(intersect(levels(f$focus_label), as.character(rows$focus_label)))
     expect_equal(shown, top_to_bottom)
   }
-  # Up block above the down block: on ggplot's bottom -> top axis, down rows come first.
   lvl_block <- f$block[match(levels(f$focus_label), f$focus_label)]
   expect_equal(as.character(lvl_block), sort(as.character(lvl_block), decreasing = TRUE))
 })
 
 test_that("paper_heatmap_focused() renames and reorders the condition columns", {
   f <- paper_heatmap_focused(make_focused_input())
-  # The six named columns first, then any others (Gemma variants) under paper_condition_short().
   expect_equal(levels(f$cond_focus)[1:6], unname(PAPER_HEATMAP_FOCUSED_CONDITIONS))
   others <- setdiff(levels(f$condition), names(PAPER_HEATMAP_FOCUSED_CONDITIONS))
   expect_equal(levels(f$cond_focus)[-(1:6)], paper_condition_short(others))

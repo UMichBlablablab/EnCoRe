@@ -2,8 +2,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 
-# Qwen 3 8B
-## Translate reasoning prompts
 python scripts/prep_lmer_data.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/ms/Qwen/Qwen3-8B/pp-ms-Qwen3-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl \
     postprocessed-results-global-piqa-nonparallel-translated-instructions/pp-ms-Qwen3-8B-test-v13-global-piqa-nonparallel-post.jsonl \

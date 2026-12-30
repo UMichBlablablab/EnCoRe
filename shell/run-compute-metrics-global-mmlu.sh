@@ -55,20 +55,14 @@ usage() {
     sed -n '2,38p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
-# Echo the --output path a compute-metrics leaf script passes to
-# scripts/compute_metrics.py, or nothing if it can't be determined.
 leaf_output_path() {
     sed -n 's/^[[:space:]]*--output[[:space:]]\{1,\}\([^[:space:]\\]\{1,\}\).*/\1/p' "$1" | head -n 1
 }
 
-# Echo the parsing-out/**.txt log path(s) a leaf script redirects into, one per line
-# (deduplicated), or nothing if it has none.
 leaf_log_paths() {
     sed -n '/^[[:space:]]*#/!{ s/.*[^-[:alnum:]_]\(parsing-out[^[:space:]]*\.txt\).*/\1/p }' "$1" | sort -u
 }
 
-# Rewrite a leaf's non-comment --output ....jsonl and parsing-out/ paths to add
-# OUTPUT_SUFFIX, writing the result to $2. The source file ($1) is never modified.
 rewrite_leaf() {
     sed -E \
         -e '/^[[:space:]]*#/!s#(--output[[:space:]]+[^[:space:]\\]+)\.jsonl#\1-'"$OUTPUT_SUFFIX"'.jsonl#' \
@@ -146,7 +140,6 @@ fi
 PARSING_OUT_ROOT="parsing-out"
 [[ -n "$OUTPUT_SUFFIX" ]] && PARSING_OUT_ROOT="parsing-out-$OUTPUT_SUFFIX"
 
-# Per-root log dir, so a run over another root cannot overwrite another root's logs.
 LOG_DIR="$REPO_ROOT/$PARSING_OUT_ROOT/launch-logs/$(basename "$LEAF_ROOT")"
 
 mapfile -t ALL_SCRIPTS < <(find "$LEAF_ROOT" -type d -name 'global-piqa-nonparallel*' -prune -o -type f -name '*.sh' -print | sort)
@@ -169,8 +162,6 @@ if ((${#SCRIPTS[@]} == 0)); then
     exit 1
 fi
 
-# Rewritten (suffixed) copy of each entry in SCRIPTS, same index, executed in its
-# place. In --in-place mode this is just SCRIPTS itself -- nothing is rewritten.
 REWRITE_DIR=""
 EFFECTIVE=()
 if ((IN_PLACE == 1)); then
@@ -252,14 +243,6 @@ export HF_HUB_CACHE=${HF_HOME}
 mkdir -p "$LOG_DIR"
 cd "$REPO_ROOT"
 
-# Pre-create the <parsing-out root>/<category>/<lang> output dirs the leaf scripts
-# redirect into, so their `>` redirection can't fail on a missing dir. Derived two
-# ways: from the leaf's own directory (covers the common case, including the 9 leaves
-# with no redirect at all) and from its actual redirect target as found in the
-# rewritten script (covers the rare leaf whose --language/redirect names a different
-# language than its own directory, e.g. a leaf misfiled under the wrong language dir --
-# a pre-existing mismatch in the checked-in leaves that this only guards against, not
-# fixes).
 for i in "${!SCRIPTS[@]}"; do
     rel=${SCRIPTS[$i]#"$LEAF_ROOT"/}
     category=${rel%%/*}

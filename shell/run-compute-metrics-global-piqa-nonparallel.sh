@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run every Global PIQA Nonparallel compute-metrics leaf script under
-# shell/compute-metrics/global-piqa-nonparallel/**/*.sh.
+# shell/compute-metrics/global-piqa-nonparallel-translated-instructions/**/*.sh.
 #
 # These are plain CPU jobs (scripts/compute_metrics.py does not touch a GPU),
 # so they run here as bounded-parallelism background processes instead of
@@ -13,7 +13,7 @@
 #   -f, --filter PAT   Only run scripts whose repo-relative path matches PAT
 #                       (substring match, e.g. -f baseline or -f 'mt/hi')
 #   -r, --leaf-root DIR Run the leaves under DIR instead of
-#                       shell/compute-metrics/global-piqa-nonparallel (relative paths are
+#                       shell/compute-metrics/global-piqa-nonparallel-translated-instructions (relative paths are
 #                       resolved against the repo root), e.g.
 #                       shell/compute-metrics/global-piqa-nonparallel-translated-instructions.
 #                       Runner logs go to parsing-out/launch-logs/<basename of DIR>.
@@ -29,7 +29,7 @@ set -uo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
-LEAF_ROOT="$REPO_ROOT/shell/compute-metrics/global-piqa-nonparallel"
+LEAF_ROOT="$REPO_ROOT/shell/compute-metrics/global-piqa-nonparallel-translated-instructions"
 
 JOBS=8
 FILTER=""
@@ -40,8 +40,6 @@ usage() {
     sed -n '2,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
-# Echo the --output path a compute-metrics leaf script passes to
-# scripts/compute_metrics.py, or nothing if it can't be determined.
 leaf_output_path() {
     sed -n 's/^[[:space:]]*--output[[:space:]]\{1,\}\([^[:space:]\\]\{1,\}\).*/\1/p' "$1" | head -n 1
 }
@@ -92,8 +90,6 @@ if [[ ! -d "$LEAF_ROOT" ]]; then
     exit 1
 fi
 
-# Per-root log dir (same as before for the default root), so a run over another
-# root cannot overwrite the default root's logs.
 LOG_DIR="$REPO_ROOT/parsing-out/launch-logs/$(basename "$LEAF_ROOT")"
 
 mapfile -t ALL_SCRIPTS < <(find "$LEAF_ROOT" -type f -name '*.sh' | sort)
@@ -164,8 +160,6 @@ export HF_HUB_CACHE=${HF_HOME}
 mkdir -p "$LOG_DIR"
 cd "$REPO_ROOT"
 
-# Pre-create the parsing-out/<category>/<lang> output dirs the leaf scripts
-# redirect into, so their `>` redirection can't fail on a missing dir.
 for script in "${SCRIPTS[@]}"; do
     rel=${script#"$LEAF_ROOT"/}
     category=${rel%%/*}

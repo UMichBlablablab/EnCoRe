@@ -68,8 +68,6 @@ usage() {
     sed -n '2,52p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
-# Echo the (possibly multi-line-joined) scored-input .jsonl path of each non-comment
-# `prep_lmer_data.py` call in $1: the first non-flag, non-comment line after the call.
 leaf_input_paths() {
     awk '
         /^[[:space:]]*#/ { next }
@@ -85,9 +83,6 @@ leaf_input_paths() {
     ' "$1"
 }
 
-# Echo the (possibly multi-line-joined) output .jsonl path of each non-comment
-# `prep_lmer_data.py` call in $1: the second non-flag, non-comment line after the call
-# (immediately following the input path).
 leaf_output_paths() {
     awk '
         /^[[:space:]]*#/ { next }
@@ -104,10 +99,6 @@ leaf_output_paths() {
     ' "$1"
 }
 
-# Rewrite a leaf's non-comment scored-input `X.jsonl` path (the line right after each
-# `prep_lmer_data.py` call) to `X-SUFFIX.jsonl`, and every `postprocessed-results-test/`
-# output path to `postprocessed-results-test-SUFFIX/`, writing the result to $2. The
-# source file ($1) is never modified.
 rewrite_leaf() {
     awk -v suffix="$OUTPUT_SUFFIX" '
         {
@@ -232,8 +223,6 @@ if ((${#SCRIPTS[@]} == 0)); then
     exit 1
 fi
 
-# Rewritten (suffixed) copy of each entry in SCRIPTS, same index, executed in its place.
-# In --in-place mode this is just SCRIPTS itself -- nothing is rewritten.
 REWRITE_DIR=""
 EFFECTIVE=()
 if ((IN_PLACE == 1)); then
@@ -255,9 +244,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# --- preflight: every rewritten input must already exist and be non-empty. This can
-# never silently fall back to stale data (there is no old file at the -SUFFIX path), so
-# it must run before anything else, including a dry run listing.
 if ((IN_PLACE != 1)); then
     MISSING=()
     for i in "${!SCRIPTS[@]}"; do

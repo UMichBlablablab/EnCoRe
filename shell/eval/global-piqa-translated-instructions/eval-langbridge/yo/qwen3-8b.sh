@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=qwen3-8b         # Job name                                                                               
+#SBATCH --job-name=qwen3-8b
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=02:00:00                   # Max wall time
+#SBATCH --time=02:00:00
 
 #SBATCH --gres=gpu:A6000:2
 
@@ -25,7 +25,6 @@ python scripts/evaluate_reasoning.py \
      --dataset global-piqa-nonparallel \
      --language "yor_latn" \
      --instruction_language "yor_latn"
-
 
 end_time=$(date +%s)
 elapsed=$((end_time - start_time))

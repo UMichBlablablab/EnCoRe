@@ -1,7 +1,7 @@
 #!/bin/bash
 # Rerun postprocessing (and everything downstream of it) for every Global PIQA
 # Nonparallel instance-lid leaf script under
-# shell/output-analysis/global-piqa-nonparallel/instance-lid/**/*.sh, without
+# shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid/**/*.sh, without
 # redoing the GPU stage (scripts/concat_input_jsonl.py + scripts/lid.py).
 #
 # Each leaf checks SKIP_LID and, when it is set to 1, skips straight to
@@ -16,7 +16,7 @@
 #   -f, --filter PAT   Only run scripts whose repo-relative path matches PAT
 #                       (substring match, e.g. -f am or -f 'hi/qwen3-8b')
 #   -r, --leaf-root DIR Run the leaves under DIR instead of
-#                       shell/output-analysis/global-piqa-nonparallel/instance-lid
+#                       shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid
 #                       (relative paths are resolved against the repo root), e.g.
 #                       shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid.
 #   -n, --dry-run       List the scripts that would be run and exit
@@ -31,7 +31,7 @@ set -uo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
-LEAF_ROOT="$REPO_ROOT/shell/output-analysis/global-piqa-nonparallel/instance-lid"
+LEAF_ROOT="$REPO_ROOT/shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid"
 
 FILTER=""
 DRY_RUN=${DRY_RUN:-0}

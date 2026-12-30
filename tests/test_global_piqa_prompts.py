@@ -1,17 +1,8 @@
-# test_global_piqa_prompts.py
-#
-# Tests for scripts/global_piqa_prompts.py: the Global PIQA prompt builder and
-# answer parser, including the variant whose instructions are translated into
-# the language of the situation/options. The module is dependency-free (unlike
-# evaluate_reasoning.py / annotate_accuracy.py, which import vllm / load
-# datasets at import time), so it is importable directly under conftest.py.
-#
-# The English path must stay byte-identical to the template that produced all
-# past results, and past results must parse exactly as before.
+# Tests for scripts/global_piqa_prompts.py: the Global PIQA prompt builder and answer parser,
+# including the variant whose instructions are translated into the language of the
+# situation/options.
 import pytest
 
-# Rendered output of the original template in scripts/evaluate_reasoning.py
-# (note the trailing newline).
 LEGACY_ENGLISH = (
     'Given the following situation, which option is more likely to be correct?\n\n'
     'Situation:\nSIT\n\n'
@@ -42,8 +33,6 @@ def test_gold_label_never_leaks_into_the_prompt():
     assert build_global_piqa_nonparallel_prompt("SIT", "S0", "S1", "B") == LEGACY_ENGLISH
 
 
-# --- answer parsing: English behavior must match annotate_accuracy.py's regex ---
-
 def test_parses_english_marker_case_insensitively():
     from global_piqa_prompts import parse_global_piqa_answer_letter
 
@@ -59,8 +48,6 @@ def test_last_marker_wins():
 
 
 def test_returns_none_for_prose_without_an_answer_marker():
-    # No PIQA option-text matching and no "last bare letter" fallback: prose
-    # that never announces an answer stays null, even with an "A" or "B" in it.
     from global_piqa_prompts import parse_global_piqa_answer_letter
 
     assert parse_global_piqa_answer_letter("I think option A.") is None
@@ -68,31 +55,17 @@ def test_returns_none_for_prose_without_an_answer_marker():
 
 
 def test_marker_requires_a_word_boundary_after_the_letter():
-    # Now load-bearing for a second reason: the colon between marker and letter
-    # became optional (DECORATION), so this is what stops "The best answer is"
-    # from matching the "A" inside "Apple" once nothing else blocks it.
     from global_piqa_prompts import parse_global_piqa_answer_letter
 
     assert parse_global_piqa_answer_letter("The best answer is: Apple") is None
 
 
 def test_swahili_marker_is_accepted_even_without_an_instruction_language():
-    # Previously this was NaN: an English-scaffolded Swahili run whose model
-    # happened to answer "Jibu bora ni: A" parsed as unanswerable. The parser
-    # now applies one tiered pipeline to every run (translated instructions or
-    # not) -- every language's marker is tried at tier 2 regardless of
-    # instruction_language, since models cross languages regardless of what
-    # they were asked in. Measured against real scored data, this specific
-    # change affects zero existing English-instruction rows either way (models
-    # essentially never write a translated marker under English instructions);
-    # it exists for the runs where they do.
     from global_piqa_prompts import parse_global_piqa_answer_letter
 
     assert parse_global_piqa_answer_letter("Jibu bora ni: A") == "A"
     assert parse_global_piqa_answer_letter("Jibu bora ni: A", instruction_language="eng_latn") == "A"
 
-
-# --- translated instructions ---
 
 import string
 
@@ -147,8 +120,6 @@ def test_translated_prompt_keeps_letters_and_marker(code):
     assert " A:" in out and " B:" in out and "A" in out.splitlines()[-1] and "B" in out.splitlines()[-1]
 
 
-# --- parsing translated markers ---
-
 @pytest.mark.parametrize("code", TRANSLATED)
 def test_translated_marker_is_accepted_for_its_own_language(code):
     from global_piqa_prompts import GLOBAL_PIQA_ANSWER_MARKERS, parse_global_piqa_answer_letter
@@ -160,9 +131,6 @@ def test_translated_marker_is_accepted_for_its_own_language(code):
 
 @pytest.mark.parametrize("code", TRANSLATED)
 def test_translated_marker_is_accepted_without_its_instruction_language(code):
-    # See test_swahili_marker_is_accepted_even_without_an_instruction_language:
-    # every language's marker is tried at tier 2 regardless of
-    # instruction_language.
     from global_piqa_prompts import GLOBAL_PIQA_ANSWER_MARKERS, parse_global_piqa_answer_letter
 
     marker = GLOBAL_PIQA_ANSWER_MARKERS[code][0]
@@ -204,8 +172,6 @@ def test_amharic_and_fullwidth_colons_are_accepted():
     assert parse_global_piqa_answer_letter("Jibu bora ni： B", instruction_language="swh_latn") == "B"
 
 
-# --- validating the --instruction_language flag against --language ---
-
 def test_instruction_language_none_is_allowed():
     from global_piqa_prompts import validate_instruction_language
 
@@ -232,15 +198,13 @@ def test_instruction_language_must_match_the_dataset_language():
         validate_instruction_language("hin_deva", "swh_latn")
 
 
-# --- translated templates follow the English template as closely as possible ---
-
 @pytest.mark.parametrize("code", TRANSLATED)
 def test_translated_template_has_the_english_line_layout(code):
     from global_piqa_prompts import GLOBAL_PIQA_TEMPLATES
 
     en, tr = GLOBAL_PIQA_TEMPLATES["eng_latn"].split("\n"), GLOBAL_PIQA_TEMPLATES[code].split("\n")
     assert len(tr) == len(en)
-    assert [l == "" for l in tr] == [l == "" for l in en]  # same blank-line positions
+    assert [l == "" for l in tr] == [l == "" for l in en]
     assert tr[2].endswith(":") and tr[3] == "{prompt}"
 
 
@@ -250,7 +214,7 @@ def test_option_labels_keep_their_letters(code):
 
     lines = GLOBAL_PIQA_TEMPLATES[code].split("\n")
     assert lines[5].endswith(" A: {solution0}") and lines[7].endswith(" B: {solution1}")
-    assert lines[5].split(" A:")[0] == lines[7].split(" B:")[0]  # same translated "Option" word
+    assert lines[5].split(" A:")[0] == lines[7].split(" B:")[0]
 
 
 @pytest.mark.parametrize("code", TRANSLATED)
@@ -259,17 +223,10 @@ def test_final_instruction_keeps_the_placeholder_and_the_letters(code):
 
     final = GLOBAL_PIQA_TEMPLATES[code].split("\n")[9]
     marker = GLOBAL_PIQA_ANSWER_MARKERS[code][0]
-    assert f'"{marker}: [answer_letter]"' in final           # quoted answer format, as in English
-    assert final.count("[answer_letter]") == 2               # ... and the "where [answer_letter] is ..." clause
+    assert f'"{marker}: [answer_letter]"' in final
+    assert final.count("[answer_letter]") == 2
     assert "A" in final.split("[answer_letter]")[-1] and "B" in final.split("[answer_letter]")[-1]
 
-
-# --- decoration tolerance: markdown, brackets, the [answer_letter] family ---
-#
-# Together these are the biggest recoverable failure bucket in parsing-out/:
-# ~1,712 of 15,631 "No answer parsed" warnings were a correct marker with
-# nothing wrong except markdown/bracket decoration between the colon and the
-# letter, which the previous single strict regex (colon then only \s*) rejected.
 
 @pytest.mark.parametrize("code", TRANSLATED)
 def test_bold_between_the_marker_and_the_letter_is_tolerated(code):
@@ -337,8 +294,6 @@ def test_a_literal_answer_letter_placeholder_with_no_real_letter_stays_none():
     assert parse_global_piqa_answer_letter(text, instruction_language="yor_latn") is None
 
 
-# --- refusals stay null -------------------------------------------------------
-
 @pytest.mark.parametrize("text,language", [
     ("The correct answer is either A or B, as both are equally described as correct.", None),
     ("Answer: Both A and B are correct, but the question expects one letter.", None),
@@ -351,8 +306,6 @@ def test_refusals_and_non_answers_stay_none(text, language):
 
     assert parse_global_piqa_answer_letter(text, instruction_language=language) is None
 
-
-# --- echoed instructions are masked, not mistaken for the answer -----------
 
 @pytest.mark.parametrize("text,language", [
     ('Azịza gị kwesịrị iji "Azịza kacha mma bụ: **B**"', "ibo_latn"),
@@ -367,20 +320,16 @@ def test_an_echoed_instruction_is_not_mistaken_for_the_answer(text, language):
 
 
 def test_echo_masking_does_not_swallow_a_real_answer_that_follows_it():
-    # Regression guard for the echo mask's \n\n / +300-char cap: it must not
-    # extend far enough to blank out a genuine answer later in the same response.
     from global_piqa_prompts import parse_global_piqa_answer_letter
 
     text = ('Azịza gị kwesịrị iji "Azịza kacha mma bụ: B"\n\nAzịza kacha mma bụ: B')
     assert parse_global_piqa_answer_letter(text, instruction_language="ibo_latn") == "B"
 
 
-# --- prompt restatement (not an answer) stays null --------------------------
-
 @pytest.mark.parametrize("text,language", [
     ("Ọnọdụ:", "ibo_latn"),
     ("**Ọnọdụ:**", "ibo_latn"),
-    ("ሁኔታ: A", "amh_ethi"),  # highest-risk false positive: the Situation label, not an answer noun
+    ("ሁኔታ: A", "amh_ethi"),
 ])
 def test_prompt_restatement_is_not_mistaken_for_an_answer(text, language):
     from global_piqa_prompts import parse_global_piqa_answer_letter
@@ -388,16 +337,12 @@ def test_prompt_restatement_is_not_mistaken_for_an_answer(text, language):
     assert parse_global_piqa_answer_letter(text, instruction_language=language) is None
 
 
-# --- tier ordering -------------------------------------------------------------
-
 def test_tier_one_wins_even_when_tier_twos_hit_is_later_in_the_text():
     from global_piqa_prompts import parse_global_piqa_answer_letter
 
     text = "The best answer is: A ... The answer is: B"
     assert parse_global_piqa_answer_letter(text) == "A"
 
-
-# --- shortened native markers and code-switched/crossed markers -------------
 
 @pytest.mark.parametrize("text,expected", [
     ("መልስ: B", "B"),
@@ -427,12 +372,6 @@ def test_code_switched_markers_are_accepted(text, language):
     assert parse_global_piqa_answer_letter(text, instruction_language=language) == "A"
 
 
-# --- exact option-text fallback ----------------------------------------------
-#
-# When solution0/solution1 are supplied, an answer that exactly restates one
-# option's text instead of giving its letter is accepted too -- but only when
-# it matches exactly one of the two options, never by substring or fuzzy match.
-
 def test_exact_option_text_is_accepted_when_no_marker_matched():
     from global_piqa_prompts import parse_global_piqa_answer_letter
 
@@ -442,7 +381,6 @@ def test_exact_option_text_is_accepted_when_no_marker_matched():
 
 
 def test_exact_option_text_match_is_skipped_when_solutions_are_not_given():
-    # Backward compatible: omitting solution0/solution1 just skips this tier.
     from global_piqa_prompts import parse_global_piqa_answer_letter
 
     text = "Ìdáhùn tí ó dára jùlọ ni: Kò tọ́"
@@ -450,8 +388,6 @@ def test_exact_option_text_match_is_skipped_when_solutions_are_not_given():
 
 
 def test_exact_option_text_match_requires_a_letter_marker_to_have_failed_first():
-    # Tier ordering: an explicit letter marker always wins over an
-    # incidentally-matching option text.
     from global_piqa_prompts import parse_global_piqa_answer_letter
 
     text = "Ìdáhùn tí ó dára jùlọ ni: A"

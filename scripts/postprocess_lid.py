@@ -1,4 +1,3 @@
-# postprocess_lid.py
 # Usage:
 # python <input_dir> <output_jsonl>
 import argparse
@@ -10,7 +9,6 @@ import re
 import tqdm
 
 LANGUAGES = {
-        # Global MMLU languages
         "Amharic": "am",
         "Arabic": "ar",
         "Bengali": "bn",
@@ -57,7 +55,6 @@ LANGUAGES = {
 
 PIQA_LANGUAGES = {
     
-        # Global PIQA languages
         "Albanian": "sq",
         "Amharic": "am",
         "Arabic": "ar",
@@ -174,7 +171,6 @@ def gather_gmmlu(inpath: str, outpath: str, language: str):
             test_dir = os.path.join(inpath, subject, "test")
             
             if not os.path.isdir(test_dir):
-                # nothing to do for this subject
                 continue
 
             for filename in tqdm.tqdm(os.listdir(test_dir), desc=f"files in {subject}/test"):
@@ -236,7 +232,7 @@ def parse_lids(text: str, piqa: bool = False) -> set:
         matches = list(pattern.finditer(text))
         chunk = next((g for g in matches[-1].groups() if g), None) if matches else None
         if not chunk:
-            chunk = text  # fallback
+            chunk = text
             
         cleaned_lids = set()
         
@@ -255,7 +251,6 @@ def parse_lids(text: str, piqa: bool = False) -> set:
         if cleaned_lids:
             return cleaned_lids
         
-       # Fallback: scan the whole text for double-quoted 2–4 letter codes
         for tok in re.findall(r'"([A-Za-z]{2,4})"', text):
             code = tok.lower()
             if piqa:
@@ -285,7 +280,6 @@ def _same_group(prev: dict, cur: dict) -> bool:
     prev_src = _norm_source(prev)
     cur_src = _norm_source(cur)
 
-    # Only require source_file equality when either row provides it.
     if prev_src is not None or cur_src is not None:
         return prev_src is not None and cur_src is not None and prev_src == cur_src
 
@@ -295,7 +289,6 @@ def main(input_jsonl, jsonl_output, piqa):
     with open(input_jsonl, "r") as f_in, open(jsonl_output, "w", encoding="utf8") as f_out:
         rows = [json.loads(line) for line in f_in]
 
-        # Parse LIDs per row first, preserving file order
         for row in rows:
             row["predicted_lid"] = parse_lids(row.get("lid_output", ""), piqa)
 
@@ -320,7 +313,6 @@ def main(input_jsonl, jsonl_output, piqa):
                 cur_first = row
                 cur_lids = set(row["predicted_lid"])
 
-        # flush last group
         out = {
             "sample_id": cur_first["sample_id"],
             "predicted_lid": list(cur_lids),

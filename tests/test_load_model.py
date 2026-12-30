@@ -1,17 +1,14 @@
-# test_load_model.py
-#
-# Tests for scripts/prompt_global_mmlu.py's load_model(), which builds the vLLM
-# LLM(...) used for every generation script in this repo. See tests/conftest.py
-# for why vllm/transformers/datasets/openai are stubbed.
+# Tests for scripts/prompt_global_mmlu.py's load_model(), which builds the vLLM LLM(...) used for
+# every generation script in this repo.
 #
 # Run with: bash tests/run-tests.sh  (or: python -m pytest tests/ -q)
 import pytest
 
 
 def test_default_call_passes_exactly_the_original_kwargs(recording_llm, load_model_env):
-    """Backward-compatibility guard: a call with no new keyword arguments must
-    produce exactly the same LLM(...) kwargs as before this feature existed, so
-    none of the 132 existing shell scripts that call load_model() are affected."""
+    """Backward-compatibility guard: a call with no new keyword arguments must produce exactly
+    the same LLM(...) kwargs as before this feature existed, so none of the 132 existing
+    shell scripts that call load_model() are affected."""
     import prompt_global_mmlu
 
     prompt_global_mmlu.load_model("Qwen/Qwen3-Next-80B-A3B-Instruct")
@@ -62,11 +59,9 @@ def test_enforce_eager_is_forwarded(recording_llm, load_model_env):
 
 
 def test_disable_custom_all_reduce_is_forwarded(recording_llm, load_model_env):
-    """node-b has cross-socket (SYS-linked) A6000 pairs where vLLM's custom
-    all-reduce hangs the first TP forward pass -- see job 60625's log, which
-    stalls at 'No available shared memory broadcast block found in 60 seconds'
-    forever after CUDA graph capture. Callers on those pairs need to be able
-    to turn it off."""
+    """node-b has cross-socket (SYS-linked) A6000 pairs where vLLM's custom all-reduce hangs
+    the first TP forward pass -- see job 60625's log, which stalls at 'No available shared
+    memory broadcast block found in 60 seconds' forever after CUDA graph capture."""
     import prompt_global_mmlu
 
     prompt_global_mmlu.load_model("Qwen/Qwen3-Next-80B-A3B-Instruct", disable_custom_all_reduce=True)
@@ -84,8 +79,8 @@ def test_tensor_parallel_size_overrides_cuda_visible_devices(recording_llm, load
 
 
 def test_none_omits_the_new_kwargs_entirely(recording_llm, load_model_env):
-    """Explicit None (as argparse defaults produce for an unset flag) must mean
-    'don't pass this to vLLM', not 'pass gpu_memory_utilization=None' etc."""
+    """Explicit None (as argparse defaults produce for an unset flag) must mean 'don't pass
+    this to vLLM', not 'pass gpu_memory_utilization=None' etc."""
     import prompt_global_mmlu
 
     prompt_global_mmlu.load_model(

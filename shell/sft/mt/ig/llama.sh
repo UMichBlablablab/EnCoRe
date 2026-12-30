@@ -1,9 +1,9 @@
 #!/bin/bash
-#SBATCH --job-name=llama         # Job name                                                                               
+#SBATCH --job-name=llama
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=96:00:00                   # Max wall time
-#SBATCH --gres=gpu:A6000:2 
+#SBATCH --time=96:00:00
+#SBATCH --gres=gpu:A6000:2
 
 export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
@@ -11,7 +11,6 @@ export HF_HUB_CACHE=${HF_HOME}
 
 start_time=$(date +%s)
 
-# Place CLI options before positional YAML to avoid HfArgumentParser unknown-keys errors
 llamafactory-cli train ${CSR_ROOT}/yaml/mt/ig/llama.yaml
 
 end_time=$(date +%s)

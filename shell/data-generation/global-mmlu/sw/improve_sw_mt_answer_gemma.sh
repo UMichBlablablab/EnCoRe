@@ -4,8 +4,6 @@
 #SBATCH --partition=gpu
 #SBATCH --time=96:00:00
 #SBATCH --gres=gpu:A100:4
-# Apertus 70B refinement of the Gemma answer machine translation (single job).
-# Run after Step 1 (compile-gemma-sw-mt-inputs.sh). Refuses to overwrite existing output.
 export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}

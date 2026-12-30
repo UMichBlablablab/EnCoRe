@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=llama         # Job name                                                                               
+#SBATCH --job-name=llama
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=96:00:00                   # Max wall time
+#SBATCH --time=96:00:00
 
 #SBATCH --gres=gpu:A6000:2
 start_time=$(date +%s)
@@ -11,16 +11,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
-
-# python scripts/evaluate_reasoning.py \
-#     --model_path deepseek-ai/DeepSeek-R1-Distill-Llama-8B \
-#     --lora_path ${HF_HOME}/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/native-bridge-am-llama-v13 \
-#     --data_path data/reasoning-eval/am \
-#     --temperature 0.6 \
-#     --top_p 0.95 \
-#     --max_new_tokens 16000 \
-#     --output_dir ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/am/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/reasoning-eval/v13 \
-#     --vllm
 
 python scripts/evaluate_reasoning.py \
     --model_path deepseek-ai/DeepSeek-R1-Distill-Llama-8B \

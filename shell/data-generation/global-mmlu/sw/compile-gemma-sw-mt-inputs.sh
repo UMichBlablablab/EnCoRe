@@ -1,11 +1,4 @@
 #!/bin/bash
-# Step 1 of the Gemma Swahili MT post-processing pipeline (see README, "Swahili MT
-# post-processing"). Concatenates the per-part SeamlessM4T outputs into the single
-# files that the Apertus improve step (improve_sw_mt_*_gemma*.sh) and the metadata
-# join (compile-improved-sw-mt-gemma.sh) read.
-#
-# Run only after every translate_en2sw_{thinking,answer}_gemma_*.sh job has finished.
-# Login-node script, no Slurm. Refuses to overwrite any existing output.
 set -euo pipefail
 
 EN=${CSR_WORK}/reasoning-behavior/sft_data/langbridge/en/google/gemma-4-26B-A4B-it
@@ -23,8 +16,6 @@ for f in gmmlu-sw-cot-all.jsonl gmmlu-sw-cot-all-deduped.jsonl \
     refuse_if_exists "$EN/$f"
 done
 
-# CoT. The glob ends in _translated_cot.jsonl, so *_filtered / *_bad / *_wrong_target_*
-# files are not picked up.
 cat "$P"_part*_translated_cot.jsonl > "$EN/gmmlu-sw-cot-all.jsonl"
 python utils/dedup.py \
     --input_jsonl "$EN/gmmlu-sw-cot-all.jsonl" \
@@ -32,7 +23,6 @@ python utils/dedup.py \
     --key id
 wc -l "$EN/gmmlu-sw-cot-all.jsonl" "$EN/gmmlu-sw-cot-all-deduped.jsonl"
 
-# Answers (Gemma equivalent of the Qwen-era gmmlu-en-verified-with-sw-answers.jsonl).
 cat "$P"_part*_translated.jsonl > "$EN/gmmlu-en-verified-with-sw-answers.jsonl"
 python utils/dedup.py \
     --input_jsonl "$EN/gmmlu-en-verified-with-sw-answers.jsonl" \
@@ -40,7 +30,6 @@ python utils/dedup.py \
     --key id
 wc -l "$EN/gmmlu-en-verified-with-sw-answers.jsonl" "$EN/gmmlu-en-verified-with-sw-answers-deduped.jsonl"
 
-# lid.py silently drops rows whose MT line count != len(sentences). Report how many.
 for f in gmmlu-sw-cot-all-deduped.jsonl gmmlu-en-verified-with-sw-answers-deduped.jsonl; do
     python -c "
 import json, sys

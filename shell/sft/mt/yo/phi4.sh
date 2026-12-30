@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=phi4         # Job name                                                                               
+#SBATCH --job-name=phi4
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=48:00:00                   # Max wall time
+#SBATCH --time=48:00:00
 
 #SBATCH --gres=gpu:A6000:2
 export HF_HOME=${HF_HOME}
@@ -12,7 +12,6 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 start_time=$(date +%s)
 
-# Place CLI options before positional YAML to avoid HfArgumentParser unknown-keys errors
 llamafactory-cli train ${CSR_ROOT}/yaml/mt/yo/phi4.yaml
 
 end_time=$(date +%s)

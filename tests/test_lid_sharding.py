@@ -1,9 +1,6 @@
-# test_lid_sharding.py
-#
-# Tests for scripts/lid.py's shard_items(), which lets one input be split across
-# several Slurm array tasks (each processing --num_shards/--shard_index of it)
-# instead of one unbounded, unresumable run. See tests/conftest.py for why heavy
-# deps are stubbed.
+# Tests for scripts/lid.py's shard_items(), which lets one input be split across several Slurm
+# array tasks (each processing --num_shards/--shard_index of it) instead of one unbounded,
+# unresumable run.
 import pytest
 
 
@@ -20,7 +17,6 @@ def test_four_shards_partition_the_input_exactly(load_model_env):
     items = list(range(20))
     shards = [lid.shard_items(items, num_shards=4, shard_index=i) for i in range(4)]
 
-    # disjoint, order-preserving, union reconstructs the original
     reassembled = [x for shard in shards for x in shard]
     assert reassembled == items
 
@@ -28,11 +24,11 @@ def test_four_shards_partition_the_input_exactly(load_model_env):
 def test_uneven_split_distributes_remainder_without_loss_or_duplication(load_model_env):
     import lid
 
-    items = list(range(11))  # 11 does not divide evenly into 4 shards
+    items = list(range(11))
     shards = [lid.shard_items(items, num_shards=4, shard_index=i) for i in range(4)]
 
     sizes = sorted(len(s) for s in shards)
-    assert sizes == [2, 3, 3, 3]  # nobody gets 0, nobody gets more than ceil(11/4)
+    assert sizes == [2, 3, 3, 3]
     reassembled = [x for shard in shards for x in shard]
     assert reassembled == items
 

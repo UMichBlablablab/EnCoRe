@@ -1,10 +1,9 @@
 #!/bin/bash
-#SBATCH --job-name=llama-acc-sw-ti        # Job name
+#SBATCH --job-name=llama-acc-sw-ti
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 #SBATCH --gres=gpu:A6000:2
-
 
 start_time=$(date +%s)
 
@@ -20,9 +19,6 @@ MANIFEST=shell/output-analysis/global-piqa-nonparallel-translated-instructions/c
 ACC_DIR=${CSR_WORK}/reasoning-behavior/csw-acc/global-piqa-nonparallel-translated-instructions/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B
 
 if [ "${SKIP_ACC:-0}" -ne 1 ]; then
-    # Fail fast if the matching instance-lid leaf hasn't produced its 7 gathered
-    # CSW outputs yet (run
-    # shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid/sw/llama.sh first).
     missing=0
     while IFS= read -r p; do
         [ -z "$p" ] && continue
@@ -38,8 +34,6 @@ if [ "${SKIP_ACC:-0}" -ne 1 ]; then
 
     mkdir -p "$ACC_DIR"
 
-    # --full-path keeps the conditions distinguishable: all 7 inputs share the
-    # basename csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl.
     python scripts/concat_input_jsonl.py "$MANIFEST" \
         --output "$ACC_DIR/inputs.jsonl" \
         --full-path
@@ -65,7 +59,6 @@ else
     fi
 fi
 
-# --- baseline ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/baseline_eval/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-baseline.jsonl"
@@ -75,7 +68,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-baseline.jsonl" \
     "${CSR_WORK}/reasoning-behavior/baseline_eval/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- langbridge ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-langbridge.jsonl"
@@ -85,7 +77,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-langbridge.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- mt ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/mt/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-mt.jsonl"
@@ -95,7 +86,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-mt.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/mt/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- native-bridge ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-native-langbridge.jsonl"
@@ -105,7 +95,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-native-langbridge.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- parallel-prompts ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-parallel-prompts.jsonl"
@@ -115,7 +104,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-parallel-prompts.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- strategic-csw ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-strategic-csw.jsonl"
@@ -125,7 +113,6 @@ python scripts/gather_csw.py \
     "$ACC_DIR/accuracy-outputs-strategic-csw.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/accuracy-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- synthetic-csw ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/sw/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$ACC_DIR/accuracy-outputs.jsonl" \
     > "$ACC_DIR/accuracy-outputs-synthetic-csw.jsonl"

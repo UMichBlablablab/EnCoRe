@@ -1,5 +1,3 @@
-# curate_mt.py
-
 import argparse
 from build_language_parallel_prompts import build_chat, preprocess_function
 from datasets import load_dataset
@@ -13,7 +11,6 @@ os.environ["HF_DATASETS_CACHE"] = os.path.expandvars("${CSR_WORK}/reasoning-beha
 os.environ["HF_HUB_CACHE"] = os.path.expandvars("${CSR_WORK}/reasoning-behavior/models")
 
 def construct_prompt(example, model, src_lang):
-     # convert 3-character ISO codes to 2-character equivalents
     if (src_lang == "swa") or (src_lang == "swh"):
         src_lang = "sw"
     elif (src_lang == "ibo"):
@@ -39,7 +36,6 @@ def construct_prompt(example, model, src_lang):
     
     example["instruction"] = construct_prefix(src_lang)
 
-    # fill empty thinking
     answer = example["target_text"]
     
     if model.startswith("deepseek-ai") or model == "microsoft/Phi-4-reasoning" or model.startswith("Qwen"):
@@ -74,7 +70,7 @@ def extract_text(example, src, tgt):
 def main(src: str, tgt: str, tokens: int, model: str, output_dir: str, n: int, max_out_tokens: int):
     ds = None
     
-    if (src == "zsm") and (tgt == "eng"): # this language pair is stored in the reverse order in NLLB
+    if (src == "zsm") and (tgt == "eng"):
         ds = load_dataset("allenai/nllb", "eng_Latn-zsm_Latn", trust_remote_code=True)["train"]
         
         print(ds[0])
@@ -94,7 +90,7 @@ def main(src: str, tgt: str, tokens: int, model: str, output_dir: str, n: int, m
         ds = ds.rename_column("eng_Latn", "target_text")
         
         ds = ds.map(lambda example: add_nllb_lang_codes(example, "zsm", "eng"))
-    elif (src == "swh") and (tgt == "eng"): # this language pair is stored in the reverse order in NLLB
+    elif (src == "swh") and (tgt == "eng"):
         ds = load_dataset("allenai/nllb", "eng_Latn-swh_Latn", trust_remote_code=True)["train"]
         
         print(ds[0])
@@ -114,7 +110,7 @@ def main(src: str, tgt: str, tokens: int, model: str, output_dir: str, n: int, m
         ds = ds.rename_column("eng_Latn", "target_text")
         
         ds = ds.map(lambda example: add_nllb_lang_codes(example, "swh", "eng"))
-    elif (src == "npi") and (tgt == "eng"): # needs order swap
+    elif (src == "npi") and (tgt == "eng"):
         ds = load_dataset("allenai/nllb", "eng_Latn-npi_Deva")["train"]
         
         print(ds[0])
@@ -134,7 +130,7 @@ def main(src: str, tgt: str, tokens: int, model: str, output_dir: str, n: int, m
         ds = ds.rename_column("npi_Deva", "source_text")
         
         ds = ds.map(lambda example: add_nllb_lang_codes(example, "npi", "eng"))
-    elif (src == "ibo") and (tgt == "eng"): # this language pair is stored in the reverse order in NLLB
+    elif (src == "ibo") and (tgt == "eng"):
         ds = load_dataset("allenai/nllb", "eng_Latn-ibo_Latn")["train"]
         
         print(ds[0])
@@ -154,7 +150,7 @@ def main(src: str, tgt: str, tokens: int, model: str, output_dir: str, n: int, m
         ds = ds.rename_column("eng_Latn", "target_text")
         
         ds = ds.map(lambda example: add_nllb_lang_codes(example, "ibo", "eng"))
-    elif (src == "yor") and (tgt == "eng"): # this language pair is stored in the reverse order in NLLB
+    elif (src == "yor") and (tgt == "eng"):
         ds = load_dataset("allenai/nllb", "eng_Latn-yor_Latn")["train"]
         
         print(ds[0])
@@ -214,7 +210,7 @@ def main(src: str, tgt: str, tokens: int, model: str, output_dir: str, n: int, m
         ds = ds.rename_column("eng_Latn", "target_text")
         
         ds = ds.map(lambda example: add_nllb_lang_codes(example, "tel", "eng"))
-    elif (src == "vie") and (tgt == "eng"): # needs swap
+    elif (src == "vie") and (tgt == "eng"):
         ds = load_dataset("allenai/nllb", "eng_Latn-vie_Latn")["train"]
         
         print(ds[0])
@@ -234,8 +230,7 @@ def main(src: str, tgt: str, tokens: int, model: str, output_dir: str, n: int, m
         ds = ds.rename_column("eng_Latn", "target_text")
         
         ds = ds.map(lambda example: add_nllb_lang_codes(example, "vie", "eng"))
-    elif (src == "ind") and (tgt == "eng"): # needs swap
-        # workaround for corrupted Indonesian metadata
+    elif (src == "ind") and (tgt == "eng"):
         ds = load_dataset("allenai/nllb", "eng_Latn-ind_Latn",
                             verification_mode="no_checks",)["train"]
         
@@ -256,8 +251,7 @@ def main(src: str, tgt: str, tokens: int, model: str, output_dir: str, n: int, m
         ds = ds.rename_column("eng_Latn", "target_text")
         
         ds = ds.map(lambda example: add_nllb_lang_codes(example, "ind", "eng"))
-    elif (src == "hin") and (tgt == "eng"): # needs swap
-        # workaround for corrupted Indonesian metadata
+    elif (src == "hin") and (tgt == "eng"):
         ds = load_dataset("allenai/nllb", "eng_Latn-hin_Deva",
                             verification_mode="no_checks",)["train"]
         
@@ -297,7 +291,6 @@ def main(src: str, tgt: str, tokens: int, model: str, output_dir: str, n: int, m
     data = data.map(preprocess_function, batched=False, fn_kwargs={"tokenizer": tokenizer,
                                                                    "model": model})
     
-    # enforce token budget
     train_eval_test_ids = apply_token_budget(data, max_out_tokens, tokens)
 
     data_dict = split_train_eval_test(data, train_eval_test_ids)

@@ -1,9 +1,5 @@
-# analyze_outputs.py
-
-"""
-Usage: 
-python scripts/analyze_outputs.py \
-    --fluency_ratings <path>
+"""Usage:
+python scripts/analyze_outputs.py     --fluency_ratings <path>
 """
 import argparse
 from datasets import load_dataset
@@ -56,7 +52,6 @@ def gather_gmmlu(inpath: str, language: str) -> list:
         test_dir = os.path.join(inpath, subject, "test")
         
         if not os.path.isdir(test_dir):
-            # nothing to do for this subject
             continue
 
         for filename in tqdm.tqdm(os.listdir(test_dir), desc=f"files in {subject}/test"):

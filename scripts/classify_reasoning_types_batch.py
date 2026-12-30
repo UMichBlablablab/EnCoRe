@@ -1,18 +1,13 @@
-# classify_reasoning_types_batch.py
 # Modified from the original by Ray Tam @ Appier Research: https://github.com/appier-research/language-matters/blob/main/classify_reasoning_types_batch.py
+# Modified from the original by Ray Tam @ Appier Research:
+# https://github.com/appier-research/language-matters/blob/main/classify_reasoning_types_batch.py
+"""Usage:
+python classify_reasoning_types_batch.py     --model_name gemini-2.5-flash
+--reasoning_kind_def_json path/to/reasoning_kind_def.json     --input_jsonl path/to/input.jsonl
+--local_input_dir ./inputs     --gcs_download_path gs://your-bucket/outputs
+--gcs_upload_path gs://your-bucket/inputs     --local_download_path ./predictions     --task
+bloom
 """
-Usage:
-python classify_reasoning_types_batch.py \
-    --model_name gemini-2.5-flash \
-    --reasoning_kind_def_json path/to/reasoning_kind_def.json \
-    --input_jsonl path/to/input.jsonl \
-    --local_input_dir ./inputs \
-    --gcs_download_path gs://your-bucket/outputs \
-    --gcs_upload_path gs://your-bucket/inputs \
-    --local_download_path ./predictions \
-    --task bloom
-"""
-#
 
 """
 --input_jsonl should have these fields:
@@ -33,7 +28,7 @@ from argparse import ArgumentParser, Namespace
 from count_reasoning_types_batch import upload_to_gcs, create_batch_job, download_from_gcs
 
 import os
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "YOUR_GOOGLE_APPLICATION_CREDENTIALS_JSON_PATH"  # Set your Google Cloud credentials JSON path
+os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "YOUR_GOOGLE_APPLICATION_CREDENTIALS_JSON_PATH"
 
 import re
 import sys
@@ -1016,7 +1011,7 @@ def create_batch_prediction_input_jsonl(
             reasoning_steps = data_row["formatted_steps"]
 
             reasoning = ""
-            if task != "consistency": # consistency task already has formatted steps
+            if task != "consistency":
                 reasoning = format_reasoning_steps(reasoning_steps)
             else:
                 reasoning = reasoning_steps
@@ -1114,8 +1109,6 @@ def create_batch_prediction_input_jsonl(
             else:
                 raise ValueError(f"Unknown task: {task}. Supported tasks are ['csw', 'bloom', 'csw_contrast', 'language_roles', 'lexical_ambiguity_resolution', 'parenthetical_translation', 'lexical_retention', 'quotes', 'technical_terms', 'answer_language', 'math', 'code', 'fluency', 'scope', 's1k_grade', 'segment_by_language', 'consistency']")
 
-            # https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/batch-prediction-gemini#batch_prediction_inputs_and_outputs
-            # https://cloud.google.com/vertex-ai/generative-ai/docs/reference/rest/v1/GenerationConfig
             with open(batch_prediction_jsonl_path, 'a') as f:
                 f.write(json.dumps({
                     "model": data_row["model"],

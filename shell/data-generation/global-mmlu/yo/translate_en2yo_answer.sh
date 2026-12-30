@@ -1,14 +1,13 @@
 #!/bin/bash
-#SBATCH --job-name=eng-answer-to-yor      # Job name
+#SBATCH --job-name=eng-answer-to-yor
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=96:00:00               # Max wall time (10 minutes)  <-- UPDATE THIS
+#SBATCH --time=96:00:00
 #SBATCH --mem=48G
 #SBATCH --gres=gpu:A6000:1
 export HF_HOME=${HF_HOME}/
 export HF_DATASETS_CACHE=${HF_HOME}/
 export HF_HUB_CACHE=${HF_HOME}/
-
 
 python scripts/translate_reasoning_answers.py \
   --input_jsonl ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/yo/Qwen/Qwen3-Next-80B-A3B-Thinking/improved-yo-mt-answers-Apertus-70B-Instruct-2509/improved-yo-mt-answers-with-meta-bad-v9.jsonl \

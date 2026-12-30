@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=yo-improve-mt      # Job name
+#SBATCH --job-name=yo-improve-mt
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=96:00:00               # Max wall time (10 minutes)  <-- UPDATE THIS
+#SBATCH --time=96:00:00
 
 #SBATCH --gres=gpu:A100:4
 export HF_HOME=${HF_HOME}

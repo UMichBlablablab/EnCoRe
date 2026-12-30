@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=en-mmlu        # Job name                                                                               
+#SBATCH --job-name=en-mmlu
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=48:00:00                   # Max wall time
+#SBATCH --time=48:00:00
 
 #SBATCH --gres=gpu:A100:2
 export CUDA_HOME=/usr/local/cuda-12.6

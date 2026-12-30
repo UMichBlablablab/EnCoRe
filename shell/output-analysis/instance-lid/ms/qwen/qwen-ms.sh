@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=qwen-lid-ms        # Job name                                                                               
+#SBATCH --job-name=qwen-lid-ms
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -15,9 +15,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
-
-# python scripts/concat_input_jsonl.py shell/output-analysis/instance-lid/ms/qwen/qwen-ms.txt \
-#     --output shell/output-analysis/instance-lid/ms/qwen/qwen-ms.jsonl
 
 python scripts/lid.py \
     shell/output-analysis/instance-lid/ms/qwen/qwen-ms.jsonl \
@@ -45,11 +42,6 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-base-ms-qwen-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/ms/Qwen/Qwen3-8B/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-base-ms-qwen-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/baseline_eval/ms/Qwen/Qwen3-8B/base-ms-Qwen3-8B-test.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/baseline_eval/ms/Qwen/Qwen3-8B/csw-outputs-post-base-ms-qwen-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/ms/Qwen/Qwen3-8B/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/baseline_eval/ms/Qwen/Qwen3-8B/base-ms-Qwen3-8B-test.jsonl \
@@ -62,11 +54,6 @@ cat shell/output-analysis/instance-lid/ms/qwen/lid-outputs-postprocessed.jsonl |
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-langbridge-ms-qwen-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/Qwen/Qwen3-8B/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-langbridge-ms-qwen-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/Qwen/Qwen3-8B/langbridge-ms-Qwen3-8B-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/Qwen/Qwen3-8B/csw-outputs-post-langbridge-ms-qwen-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/ms/Qwen/Qwen3-8B/csw-ids.jsonl \
@@ -81,11 +68,6 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-mt-ms-qwen-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/mt/ms/Qwen/Qwen3-8B/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-mt-ms-qwen-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/mt/ms/Qwen/Qwen3-8B/mt-ms-Qwen3-8B-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/mt/ms/Qwen/Qwen3-8B/csw-outputs-post-mt-ms-qwen-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/mt/ms/Qwen/Qwen3-8B/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/mt/ms/Qwen/Qwen3-8B/mt-ms-Qwen3-8B-test-v13.jsonl \
@@ -98,11 +80,6 @@ cat shell/output-analysis/instance-lid/ms/qwen/lid-outputs-postprocessed.jsonl |
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-native-ms-qwen-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/ms/Qwen/Qwen3-8B/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-native-ms-qwen-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/ms/Qwen/Qwen3-8B/reasoning-test/native-bridge-ms-Qwen3-8B-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/ms/Qwen/Qwen3-8B/csw-outputs-post-native-ms-qwen-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/ms/Qwen/Qwen3-8B/csw-ids.jsonl \
@@ -117,11 +94,6 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-pp-ms-qwen-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/ms/Qwen/Qwen3-8B/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-pp-ms-qwen-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/ms/Qwen/Qwen3-8B/pp-ms-Qwen3-8B-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/ms/Qwen/Qwen3-8B/csw-outputs-post-pp-ms-qwen-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/ms/Qwen/Qwen3-8B/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/ms/Qwen/Qwen3-8B/pp-ms-Qwen3-8B-test-v13.jsonl \
@@ -134,11 +106,6 @@ cat shell/output-analysis/instance-lid/ms/qwen/lid-outputs-postprocessed.jsonl |
 python scripts/count_csw.py \
     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-strategic-ms-qwen-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/ms/Qwen/Qwen3-8B/csw-ids.jsonl
-
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-strategic-ms-qwen-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/ms/Qwen/Qwen3-8B/strategic-csw-ms-Qwen3-8B-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/ms/Qwen/Qwen3-8B/csw-outputs-post-strategic-ms-qwen-test-v13.jsonl
 
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/ms/Qwen/Qwen3-8B/csw-ids.jsonl \
@@ -153,16 +120,10 @@ python scripts/count_csw.py \
     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-synthetic-ms-qwen-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/ms/Qwen/Qwen3-8B/csw-ids.jsonl
 
-# python scripts/gather_csw.py \
-#     shell/output-analysis/instance-lid/ms/qwen/lid-outputs-post-synthetic-ms-qwen-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/ms/Qwen/Qwen3-8B/synthetic-csw-ms-Qwen3-8B-test-v13.jsonl \
-#     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/ms/Qwen/Qwen3-8B/csw-outputs-post-synthetic-ms-qwen-test-v13.jsonl
-
 python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/ms/Qwen/Qwen3-8B/csw-ids.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/ms/Qwen/Qwen3-8B/synthetic-csw-ms-Qwen3-8B-test-v13.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/ms/Qwen/Qwen3-8B/csw-outputs-post-synthetic-ms-qwen-test-v13-updated.jsonl
-
 
 end_time=$(date +%s)
 elapsed=$((end_time - start_time))

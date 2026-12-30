@@ -1,4 +1,3 @@
-# Gemma-4 Swahili variant of langbridge/sw/qwen3-8b.sh (v14 data; see README, "Swahili MT post-processing").
 if [ -e "${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/v14" ]; then echo "Refusing to overwrite existing ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/sw/google/gemma-4-26B-A4B-it/Qwen/Qwen3-8B/v14" >&2; exit 1; fi
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HOME=${HF_HOME}

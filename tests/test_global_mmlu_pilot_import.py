@@ -1,13 +1,4 @@
-"""Tests that scripts/global_mmlu_pilot.py can be imported without credentials.
-
-lid.py, prompt_global_mmlu.py and the curate_*/build_* scripts import prompt helpers from it,
-and none of them calls the DeepSeek API.
-
-Use cases:
-1. Importing the module without OPENAI_API_KEY does not raise.
-2. Calling the API without the key raises the same ValueError as before.
-3. With the key set, the client is created once, with that key.
-"""
+"""Tests that scripts/global_mmlu_pilot.py can be imported without credentials."""
 import importlib
 import sys
 

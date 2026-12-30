@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=qwen-acc-id-pp        # Job name                                                                               
+#SBATCH --job-name=qwen-acc-id-pp
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -15,8 +15,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
-
-# missed in original pass
 
 python scripts/lid.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/id/Qwen/Qwen3-8B/csw-outputs-post-pp-id-qwen-test-v13.jsonl \

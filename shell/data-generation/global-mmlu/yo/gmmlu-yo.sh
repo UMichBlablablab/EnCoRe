@@ -1,14 +1,13 @@
 #!/bin/bash
-#SBATCH --job-name=gmmlu        # Job name                                                                               
+#SBATCH --job-name=gmmlu
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=48:00:00                   # Max wall time
+#SBATCH --time=48:00:00
 #SBATCH --mem-per-gpu=80G
 #SBATCH --gres=gpu:A100:4
 export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
-
 
 export CUDA_HOME=/usr/local/cuda-12.6
 export LD_LIBRARY_PATH=/usr/local/cuda-12.6/lib64

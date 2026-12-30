@@ -1,17 +1,9 @@
-# test_prep_lmer_parse_score.py
-#
-# scripts/prep_lmer_data.py's parse_score() crashed on a real judge output: the LLM
-# judge sometimes writes a long chain-of-thought explanation before its final score,
-# rather than emitting the score alone. See postprocessed-results-test-reparsed/
-# launch-logs/prep-lmer/llama-mt.log, which shows scripts/prep_lmer_data.py dying with
-# `ValueError: Unknown score format: ...` on row 107 (professional_law/test/1023) of
-# .../sft_data/mt/hi/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/accuracy-outputs-mt-csw-ids.jsonl,
-# which left mt-hi-deepseek-llama8b-test-v13-post.jsonl missing from that directory.
+# scripts/prep_lmer_data.py's parse_score() crashed on a real judge output: the LLM judge
+# sometimes writes a long chain-of-thought explanation before its final score, rather than
+# emitting the score alone.
 import pytest
 
 
-# A shortened copy of the real row's ending (see llama-mt.log above): a long prose
-# explanation that ends in a \boxed{...} score rather than being just the score.
 REAL_TRAILING_BOXED = (
     'g room) - Correct.\n- "मुकदमा दायर किया" (Filed a lawsuit) - Correct.\n\n'
     'The text appears to be a high-quality translation/transliteration where the '

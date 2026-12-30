@@ -15,8 +15,8 @@ import tqdm
 from answer_parsing import mmlu_text_match_letter, parse_mmlu_letter
 from global_piqa_prompts import parse_global_piqa_answer_letter
 
-os.environ["HF_HOME"] = os.path.expandvars("${HF_HOME}")  # Set your Hugging Face cache directory
-CACHE = os.path.expandvars("${HF_HOME}")  # Set your Hugging Face cache directory
+os.environ["HF_HOME"] = os.path.expandvars("${HF_HOME}")
+CACHE = os.path.expandvars("${HF_HOME}")
 
 print("Loading dataset s1K-1.1 from Hugging Face...")
 S1K = load_dataset("simplescaling/s1K-1.1", split="train", cache_dir=CACHE).to_pandas()
@@ -134,9 +134,7 @@ MMLU_PROX_LANG_LIBS = {
 }
 
 def parse_s1k_grades(path):
-    """
-    path is a jsonl file
-    """
+    """path is a jsonl file"""
     parsed_data = []
     with open(path, 'r') as f:
         for line in f:
@@ -153,7 +151,6 @@ def parse_s1k_grades(path):
 def get_correctness_s1k(entry):
     metadata = S1K.iloc[int(entry["id"])]
 
-    # validation
     if metadata["question"] != entry["prompt"]:
         raise ValueError(f"Prompt mismatch for entry {entry['id']}: {metadata['question']} != {entry['prompt']}")
     
@@ -191,23 +188,9 @@ def get_correctness_s1k_magistral(entry, s1k_mag):
     return metadata["grade"].values[0] == "Yes" if not metadata.empty else False
 
 def get_correctness_global_mmlu(entry):
-    """
-    entry must have these fields:
-    "answer": model's full answer text
-    "reference": letter of correct answer choice
-    "option_a".."option_d": the four options' text
-    "language" (optional): Global MMLU config code, for native answer-noun
-    matching (e.g. "sw", "am")
-    Returns True/False if confidently parsed, otherwise np.nan.
-
-    Parsing is tiered (see answer_parsing.parse_mmlu_letter /
-    mmlu_text_match_letter): \\boxed{}/parenthesized letter, then an
-    answer-announcing phrase (English or native), then -- only if neither
-    tier finds a letter -- an exact match between the answer's text and one
-    of the four options' text. No bare standalone capital A-J fallback: that
-    alternative used to decide rows at barely-above-chance accuracy (see
-    scripts/answer_parsing.py's parse_mmlu_letter docstring).
-    """
+    """entry must have these fields: "answer": model's full answer text "reference": letter of
+    correct answer choice "option_a".."option_d": the four options' text "language"
+    (optional): Global MMLU config code, for native answer-noun matching (e.g."""
     answer_letter = parse_mmlu_letter(entry["answer"], language=entry.get("language"))
 
     if not answer_letter:
@@ -222,16 +205,11 @@ def get_correctness_global_mmlu(entry):
     return str(entry["reference"]).strip().upper() == answer_letter
 
 def get_correctness_global_piqa_nonparallel(entry):
-    """
-    entry must have these fields:
-    "answer": model's full answer text
-    "reference": index (0 or 1) of the correct answer choice
-    "solution0"/"solution1" (optional): the two options' text, backing the
-    exact-option-text fallback (see global_piqa_prompts.parse_global_piqa_answer_letter)
-    Returns True/False if confidently parsed, otherwise np.nan.
-    """
-    # entries from the translated-instructions variant carry "instruction_language"; it is
-    # absent (None) for all English-instruction results
+    """entry must have these fields: "answer": model's full answer text "reference": index (0
+    or 1) of the correct answer choice "solution0"/"solution1" (optional): the two options'
+    text, backing the exact-option-text fallback (see
+    global_piqa_prompts.parse_global_piqa_answer_letter) Returns True/False if confidently
+    parsed, otherwise np.nan."""
     answer_letter = parse_global_piqa_answer_letter(
         entry["answer"], entry.get("instruction_language"),
         solution0=entry.get("solution0"), solution1=entry.get("solution1"))
@@ -243,14 +221,10 @@ def get_correctness_global_piqa_nonparallel(entry):
     return entry["reference"] == (0 if answer_letter == "A" else 1)
 
 def get_correctness_mmlu_prox(entry, metadata):
-    """
-    Robust extraction of MMLU-ProX letter answers.
-    Returns True/False if confidently parsed, otherwise np.nan.
-    """
+    """Robust extraction of MMLU-ProX letter answers."""
     if metadata is None:
         return np.nan
 
-    # find reference in metadata (handle 0 or multiple matches)
     matches = metadata.loc[metadata["question_id"] == int(entry["id"]), "answer"]
     if matches.empty:
         print(f"Warning: no metadata.answer for question_id {entry['id']}")
@@ -267,11 +241,9 @@ def get_correctness_mmlu_prox(entry, metadata):
         letter = m.group(1).lower()
         return letter == ref
 
-    # could not parse confidently
     return np.nan
 
 def get_correctness_bbeh(entry):
-    # https://github.com/google-deepmind/bbeh/blob/main/bbeh/evaluate.py
     return evaluate.evaluate_correctness(entry["answer"], entry["reference"])
 
 def get_correctness_unimoral(entry):
@@ -341,28 +313,20 @@ def get_correctness_unimoral(entry):
         return max_bert
     
 def get_correctness_openmath():
-    """
-    https://arxiv.org/pdf/2504.16891
-    As the final filtering step we remove any solutions
-    that do not reach the expected answer. 
-    """
+    """https://arxiv.org/pdf/2504.16891 As the final filtering step we remove any solutions
+    that do not reach the expected answer."""
     return True
 
 def get_correctness_kimi():
-    # https://huggingface.co/datasets/wangrongsheng/Kimi-K1.5-Distill-data
-    # all instances have been verified
     return True
 
 def get_correctness_cb(entry):
-    # "reference" field contains either "True" or "False"
     ref = entry["reference"].strip().lower()
     pred = entry["answer"].strip().lower()
 
     return ref in pred
 
 def get_correctness_cs(entry):
-    # instruction: Provide as JSON format: {"answer_choice":""}
-    # "reference" field contains letter of correct answer choice
     ref = entry["reference"].strip().lower()
 
     try:
@@ -405,8 +369,6 @@ def get_correctness_cs(entry):
     return ref == pred
 
 def get_correctness_se(entry):
-    # Example output: {\"explanation\":\"explanation to your answer\", \"choice\": \"A\"}
-    # "reference" field contains letter of correct answer choice
     ref = entry["reference"].strip().lower()
 
     try:
@@ -484,7 +446,6 @@ def main(input_file, output_file, language, s1k):
             json.dump(entry, outfile)
             outfile.write('\n')
             
-    # show some incorrect examples
     df = pd.read_json(output_file, lines=True)
     incorrect = df[df['score'] == False]
     print("Some incorrect examples:")
@@ -497,7 +458,6 @@ def main(input_file, output_file, language, s1k):
         print(f"Reference: {row.get('reference', 'N/A')}")
         print("-" * 40)
     
-    # show some correct examples
     correct = df[df['score'] == True]
     print("Some correct examples:")
     for _, row in correct.sample(min(5, len(correct))).iterrows():
@@ -509,7 +469,6 @@ def main(input_file, output_file, language, s1k):
         print(f"Reference: {row.get('reference', 'N/A')}")
         print("-" * 40)
             
-    # print summary of results
     df = pd.read_json(output_file, lines=True)
     total_entries = len(df)
     correct_entries = df['score'].sum()

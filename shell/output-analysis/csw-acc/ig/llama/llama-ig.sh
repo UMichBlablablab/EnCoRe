@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=llama-acc-ig        # Job name                                                                               
+#SBATCH --job-name=llama-acc-ig
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -87,7 +87,6 @@ python scripts/gather_csw.py \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/ig/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-ids.jsonl \
     shell/output-analysis/csw-acc/ig/llama/accuracy-outputs-strategic.jsonl \
     ${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/ig/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/accuracy-outputs-strategic-csw-ids.jsonl
-
 
 cat shell/output-analysis/csw-acc/ig/llama/accuracy-outputs.jsonl \
     | grep csw-outputs-post-synthetic-ig-llama-test-v13.jsonl \

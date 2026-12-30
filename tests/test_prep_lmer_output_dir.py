@@ -1,9 +1,7 @@
-# test_prep_lmer_output_dir.py
-#
 # scripts/prep_lmer_data.py must create the output file's parent directory: the
 # translated-instructions prep-lmer leaves write to
-# postprocessed-results-global-piqa-nonparallel-translated-instructions/, which does
-# not exist until the first leaf runs. Creating an existing directory must stay a no-op.
+# postprocessed-results-global-piqa-nonparallel-translated-instructions/, which does not exist
+# until the first leaf runs.
 import json
 
 

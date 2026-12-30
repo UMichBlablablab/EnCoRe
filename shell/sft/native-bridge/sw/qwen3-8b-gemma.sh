@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=qwen3-8b-gemma          # Job name                                                                               
+#SBATCH --job-name=qwen3-8b-gemma
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=06:00:00                   # Max wall time
+#SBATCH --time=06:00:00
 
 #SBATCH --gres=gpu:A6000:2
 
@@ -13,7 +13,6 @@ export HF_HUB_CACHE=${HF_HOME}
 
 start_time=$(date +%s)
 
-# Place CLI options before positional YAML to avoid HfArgumentParser unknown-keys errors
 llamafactory-cli train ${CSR_ROOT}/yaml/native-bridge/sw/qwen3-8b-gemma.yaml
     
 end_time=$(date +%s)

@@ -1,4 +1,5 @@
-# Usage: python utils/chunk_jsonl.py --input_jsonl <input> --output_prefix <output> --chunk_size <size>
+# Usage: python utils/chunk_jsonl.py --input_jsonl <input> --output_prefix <output> --chunk_size
+# <size>
 
 import argparse
 
@@ -18,7 +19,6 @@ def main(input_jsonl, output_prefix, chunk_size):
                 chunk_index += 1
                 current_chunk = []
         
-        # Save any remaining entries in the last chunk
         if current_chunk:
             output_path = f"{output_prefix}_part{chunk_index}.jsonl"
             with open(output_path, "w", encoding="utf8") as out_f:

@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=hi-improve-mt      # Job name
+#SBATCH --job-name=hi-improve-mt
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=96:00:00               # Max wall time (10 minutes)  <-- UPDATE THIS
+#SBATCH --time=96:00:00
 
 #SBATCH --gres=gpu:A100:4
 export HF_HOME=${HF_HOME}
@@ -11,10 +11,6 @@ export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
 
 start_time=$(date +%s)
-
-# python scripts/postclean_translations.py \
-#   ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/en/Qwen/Qwen3-Next-80B-A3B-Thinking/gmmlu-en-verified-with-hi-answers.jsonl \
-#   ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/en/Qwen/Qwen3-Next-80B-A3B-Thinking/gmmlu-en-verified-with-hi-answers-postcleaned-2026-03-04.jsonl
 
 python scripts/lid.py \
   ${CSR_WORK}/reasoning-behavior/sft_data/langbridge/en/Qwen/Qwen3-Next-80B-A3B-Thinking/gmmlu-en-verified-with-hi-answers-postcleaned-2026-03-04.jsonl \

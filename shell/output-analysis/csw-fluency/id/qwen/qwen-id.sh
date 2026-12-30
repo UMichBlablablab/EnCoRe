@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=qwen-fl-id       # Job name                                                                               
+#SBATCH --job-name=qwen-fl-id
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -15,10 +15,6 @@ export HF_HOME=${HF_HOME}
 export HF_DATASETS_CACHE=${HF_HOME}
 export HF_HUB_CACHE=${HF_HOME}
 export VLLM_CACHE_ROOT=${HF_HOME}
-
-# python scripts/concat_input_jsonl.py \
-#     shell/output-analysis/csw-fluency/id/qwen/qwen-id.txt \
-#     --output shell/output-analysis/csw-fluency/id/qwen/qwen-id.jsonl
 
 python scripts/lid.py \
     shell/output-analysis/csw-fluency/id/qwen/qwen-id.jsonl \
@@ -50,7 +46,6 @@ cat shell/output-analysis/csw-fluency/id/qwen/fluency-outputs.jsonl \
     | grep csw-outputs-post-native-id-qwen-test-v13-updated.jsonl \
     > shell/output-analysis/csw-fluency/id/qwen/fluency-outputs-native.jsonl
 
-# flagged for review
 cat shell/output-analysis/csw-fluency/id/qwen/fluency-outputs.jsonl \
     | grep csw-outputs-post-pp-id-qwen-test-v13-updated.jsonl \
     > shell/output-analysis/csw-fluency/id/qwen/fluency-outputs-pp.jsonl

@@ -1,4 +1,3 @@
-# stitch_answers.py
 # Usage: python scripts/stitch_answers.py <input> <output>
 import argparse
 import json

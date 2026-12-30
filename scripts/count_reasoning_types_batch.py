@@ -1,5 +1,5 @@
-# count_reasoning_types_batch.py
-# from the original by Ray Tam: https://github.com/appier-research/language-matters/blob/main/count_reasoning_types_batch.py
+# from the original by Ray Tam:
+# https://github.com/appier-research/language-matters/blob/main/count_reasoning_types_batch.py
 import time
 import json
 from dotenv import load_dotenv
@@ -12,7 +12,7 @@ from google.genai.types import CreateBatchJobConfig, JobState, HttpOptions
 from count_reasoning_types import get_prompt, create_save_dir
 
 import os
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "YOUR_GOOGLE_APPLICATION_CREDENTIALS_JSON_PATH"  # Set your Google Cloud credentials JSON path
+os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "YOUR_GOOGLE_APPLICATION_CREDENTIALS_JSON_PATH"
 
 import sys
 
@@ -68,19 +68,13 @@ def create_batch_job(
       project=GCPROJECT,
       location="us-central1",
       )
-    # See the documentation: https://googleapis.github.io/python-genai/genai.html#genai.batches.Batches.create
     job = client.batches.create(
         model=model_name,
-        # Source link: https://storage.cloud.google.com/cloud-samples-data/batch/prompt_for_batch_gemini_predict.jsonl
         src=input_uri,
         config=CreateBatchJobConfig(dest=output_uri,))
     print(f"Job name: {job.name}")
     print(f"Job state: {job.state}")
-    # Example response:
-    # Job name: projects/%PROJECT_ID%/locations/us-central1/batchPredictionJobs/9876453210000000000
-    # Job state: JOB_STATE_PENDING
 
-    # See the documentation: https://googleapis.github.io/python-genai/genai.html#genai.types.BatchJob
     completed_states = {
         JobState.JOB_STATE_SUCCEEDED,
         JobState.JOB_STATE_FAILED,
@@ -95,23 +89,13 @@ def create_batch_job(
     return job
 
 def find_predictions_jsonl(output_uri: str) -> str | None:
-    """
-    Recursively search for predictions.jsonl in the specified GCS bucket and prefix.
-    
-    Args:
-        bucket_name: Name of the GCS bucket
-        prefix: Prefix (folder path) to search in
-        
-    Returns:
-        Full GCS path to predictions.jsonl if found, None otherwise
-    """
+    """Recursively search for predictions.jsonl in the specified GCS bucket and prefix."""
     bucket_name = output_uri.replace('gs://', '').split('/')[0]
     prefix = '/'.join(output_uri.replace('gs://', '').split('/')[1:])
 
     storage_client = storage.Client()
     bucket = storage_client.get_bucket(bucket_name)
     
-    # List all blobs with the given prefix
     blobs = bucket.list_blobs(prefix=prefix)
     
     jsonl_path = None
@@ -137,10 +121,7 @@ def create_batch_prediction_input_jsonl(
     rtype2def: dict,
     batch_prediction_jsonl_dir: str,
 ) -> str:
-    """Load the rows from input_jsonl, prepare prompts, and make the local jsonl.
-
-    Format: {"id": 1, "request": {"contents": [{"parts": {"text": "Give me a recipe for banana bread."}, "role": "user"}]}}
-    """
+    """Load the rows from input_jsonl, prepare prompts, and make the local jsonl."""
     batch_prediction_jsonl_path = os.path.join(batch_prediction_jsonl_dir, get_file_save_name(input_jsonl=input_jsonl))
     with open(batch_prediction_jsonl_path, 'w') as f:
         f.write('')
@@ -169,22 +150,11 @@ def create_batch_prediction_input_jsonl(
     return batch_prediction_jsonl_path
 
 def upload_to_gcs(jsonl_for_batch_upload: str, gcs_upload_path: str) -> bool:
-    """
-    Upload a local jsonl file to Google Cloud Storage.
-    
-    Args:
-        jsonl_for_batch_upload: Path to the local jsonl file
-        gcs_upload_path: GCS path where the file should be uploaded
-        
-    Returns:
-        bool: True if upload was successful, False otherwise
-    """
+    """Upload a local jsonl file to Google Cloud Storage."""
     try:
         
-        # Initialize the GCS client
         storage_client = storage.Client()
         
-        # Parse the GCS path to get bucket name and blob path
         if not gcs_upload_path.startswith("gs://"):
             print(f"Error: GCS path must start with 'gs://'. Got: {gcs_upload_path}")
             return False
@@ -196,10 +166,8 @@ def upload_to_gcs(jsonl_for_batch_upload: str, gcs_upload_path: str) -> bool:
             
         bucket_name, blob_path = path_parts
         
-        # Get the bucket
         bucket = storage_client.bucket(bucket_name)
         
-        # Create a blob and upload the file
         blob = bucket.blob(blob_path)
         blob.upload_from_filename(jsonl_for_batch_upload, timeout=600)
         
@@ -217,10 +185,8 @@ def download_from_gcs(jsonl_path_for_download: str, batch_prediction_output_path
     """Download the predictions.jsonl from GCS and save to the batch_prediction_output_path (which is a jsonl file)."""
     try:
         
-        # Initialize the GCS client
         storage_client = storage.Client()
         
-        # Parse the GCS path to get bucket name and blob path
         if not jsonl_path_for_download.startswith("gs://"):
             print(f"Error: GCS path must start with 'gs://'. Got: {jsonl_path_for_download}")
             sys.exit(1)
@@ -232,11 +198,9 @@ def download_from_gcs(jsonl_path_for_download: str, batch_prediction_output_path
             
         bucket_name, blob_path = path_parts
         
-        # Get the bucket and blob
         bucket = storage_client.bucket(bucket_name)
         blob = bucket.blob(blob_path)
         
-        # Download the file
         blob.download_to_filename(batch_prediction_output_path)
         
         print(f"Successfully downloaded {jsonl_path_for_download} to {batch_prediction_output_path}")
@@ -277,7 +241,6 @@ def main(args: Namespace) -> None:
     if not download_success:
         raise ValueError("Could not download predictions.jsonl from GCS")
 
-    # Save to the jsonl files corresponding to each reasoning type
     save_dir = create_save_dir(save_root_dir=args.save_root_dir, input_jsonl=args.input_jsonl)
     rtype2save_path = {
         rtype: save_dir / f"reasoning-by-{args.input_jsonl.stem}__judge-by-{args.model_name}__reasoning-types-{args.reasoning_kind_def_json.stem}-{rtype}.jsonl"

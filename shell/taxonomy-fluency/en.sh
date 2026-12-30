@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=en-lid      # Job name
+#SBATCH --job-name=en-lid
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=2:00:00               # Max wall time (10 minutes)  <-- UPDATE THIS
+#SBATCH --time=2:00:00
 
 #SBATCH --gres=gpu:A100:1
 

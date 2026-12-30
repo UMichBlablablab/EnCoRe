@@ -1,5 +1,5 @@
-# prompt_hard_negative_mcq.py
-# Usage: python prompt_hard_negative_mcq.py --output_dir OUTPUT_DIR --model_dir MODEL_DIR --num_samples NUM_SAMPLES --gpus NUM_GPUS --mem_util MEM_UTIL
+# Usage: python prompt_hard_negative_mcq.py --output_dir OUTPUT_DIR --model_dir MODEL_DIR
+# --num_samples NUM_SAMPLES --gpus NUM_GPUS --mem_util MEM_UTIL
 import argparse
 import ast
 from datasets import load_dataset
@@ -14,8 +14,8 @@ import tqdm
 from transformers import AutoTokenizer
 from vllm import LLM, SamplingParams
 
-CACHE_DIR = ""  # Set your Hugging Face home directory
-MODELS = ""  # Set your Hugging Face models directory
+CACHE_DIR = ""
+MODELS = ""
 QUESTIONS = "data/Culturescope_mcq_hard_questions"
 PROMPTS = "data/blend_prompts.csv"
 MAGISTRAL_PROMPT = "magistral_small_2506_system_prompt.txt"
@@ -48,9 +48,8 @@ def load_system_prompt(filename: str) -> str:
     return system_prompt
 
 def get_response_magistral(model, inputs):
-    """
-    See model card for recommended sampling parameters: https://huggingface.co/mistralai/Magistral-Small-2506
-    """
+    """See model card for recommended sampling parameters:
+    https://huggingface.co/mistralai/Magistral-Small-2506"""
     max_tokens = 40960
     top_p = 0.95
     temperature = 0.7
@@ -74,19 +73,13 @@ def get_response_magistral(model, inputs):
         
         prompts.append(input)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params))
 
 def get_response_klear(model, tokenizer, inputs):
-    """
-    See https://huggingface.co/Kwai-Klear/Klear-Reasoner-8B-SFT and https://arxiv.org/pdf/2508.07629
-    for default sampling parameters.
-
-    "When we expand the inference budget to 64K and adopt the YaRN (Peng et al., 2024) method with a 
-    scaling factor of 2.5, Klear-Reasoner-8B achieves optimal performance"
-    """
+    """See https://huggingface.co/Kwai-Klear/Klear-Reasoner-8B-SFT and
+    https://arxiv.org/pdf/2508.07629 for default sampling parameters."""
     max_tokens = 65536
     temperature = 0.6
     top_p = 0.95
@@ -112,21 +105,17 @@ def get_response_klear(model, tokenizer, inputs):
 
         prompt = tokenizer.apply_chat_template(
                         conversation,
-                        tokenize=False,            # set to True if you want token IDs instead
+                        tokenize=False,
                     )
         
         prompts.append(prompt)
 
-    # see here for default chat template: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-70B/blob/main/tokenizer_config.json
     return (prompts, model.chat(
             conversations,
             sampling_params))
 
 def save_outputs(prompts, outputs, sample_ids, output_dir):
-    # https://docs.vllm.ai/en/latest/models/generative_models.html?h=llm.chat#llmchat
     for prompt, output, id, path in tqdm.tqdm(zip(prompts, outputs, sample_ids, output_dir), total=len(sample_ids), desc="Saving outputs"):
-        # save the output to a file
-        # use the sample_id as the filename
         txt = output.outputs[0].text
 
         if not os.path.exists(path):
@@ -181,9 +170,8 @@ def load_model(model, num_gpus, mem):
     return llm
 
 def construct_prompt(example, instructions):
-    """
-    See paper appendix for original prompt: https://proceedings.neurips.cc/paper_files/paper/2024/hash/8eb88844dafefa92a26aaec9f3acad93-Abstract-Datasets_and_Benchmarks_Track.html
-    """
+    """See paper appendix for original prompt:
+    https://proceedings.neurips.cc/paper_files/paper/2024/hash/8eb88844dafefa92a26aaec9f3acad93-Abstract-Datasets_and_Benchmarks_Track.html"""
     template = ("""{question} {instruction}\n"""
                 """\n"""
                 """A. {Option_A}\n"""
@@ -229,10 +217,8 @@ def main(output_dir, model_dir, num_samples, gpus, mem_util, debug, exclude):
 
         datasets[region] = region_ds["train"]
 
-        # Convert stringified lists to real lists
         datasets[region] = datasets[region].map(parse_lists)
 
-        # exclude samples if exclude file is provided
         if exclude is not None and os.path.exists(exclude):
             with open(exclude, "r") as f:
                 exclude_ids = f.read().splitlines()
@@ -240,7 +226,6 @@ def main(output_dir, model_dir, num_samples, gpus, mem_util, debug, exclude):
             datasets[region] = datasets[region].filter(lambda x: x["ID"] not in exclude_ids)
 
         if num_samples is not None and num_samples > 0:
-            # get random subset of the dataset
             random_indices = random.sample(range(len(datasets[region])), min(len(datasets[region]), num_samples))
             datasets[region] = datasets[region].select(random_indices)
         else:
@@ -263,7 +248,6 @@ def main(output_dir, model_dir, num_samples, gpus, mem_util, debug, exclude):
             if ex["prompt"] == "":
                 continue
 
-            # get language metadata for answer choices
             ex["lang_question"] = country2language[ex["target_country"]]
             ex["lang_a"] = country2language[ex["region_choice_countries_list"][0]]
             ex["lang_b"] = country2language[ex["region_choice_countries_list"][1]]
@@ -283,7 +267,6 @@ def main(output_dir, model_dir, num_samples, gpus, mem_util, debug, exclude):
     print("Generating responses")
     prompts, outputs = get_response(model_dir, llm, tokenizer, input_list)
 
-    # save outputs, including prompts
     save_outputs(prompts, outputs, sample_ids, file_prefixes)
 
 if __name__ == "__main__":
@@ -312,7 +295,7 @@ if __name__ == "__main__":
     os.environ["HF_HOME"] = CACHE_DIR
     os.environ["HF_DATASETS_CACHE"] = CACHE_DIR
 
-    os.environ["HF_TOKEN"] = ""  # Set your Hugging Face token
+    os.environ["HF_TOKEN"] = ""
 
     if os.environ["HF_TOKEN"] == "":
         print("HF_TOKEN is empty. Attempting to read from file 'hf_token.txt'")

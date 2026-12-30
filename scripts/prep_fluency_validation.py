@@ -1,21 +1,7 @@
-# prep_fluency_validation.py
-"""
-Build the input for the fluency-judge validation experiment.
-
-Turns a reference-scored code-switching dataset into the JSONL that
-`scripts/lid.py --task fluency` reads (one row per text, with `id` and
-`thinking`), keeping the dataset's own fluency score as `reference_score` so
-`scripts/analyze_fluency_validation.py` can correlate the judge against it.
-
-Currently supported dataset: SwitchLingua_text (Shelton1013/SwitchLingua_text).
+"""Build the input for the fluency-judge validation experiment.
 
 Usage:
-    python scripts/prep_fluency_validation.py \
-        --data-dir ${HF_HOME}/datasets--Shelton1013--SwitchLingua_text/snapshots/<sha> \
-        --output ${CSR_WORK2}/fluency-validation/switchlingua-10lang/judge-input.jsonl \
-        --n-per-language 500 --balance-scores
-
-The output file is never overwritten: choose a new --output path instead.
+    python scripts/prep_fluency_validation.py         --data-dir ${HF_HOME}/datasets--Shelton1013--SwitchLingua_text/snapshots/<sha>         --output ${CSR_WORK2}/fluency-validation/switchlingua-10lang/judge-input.jsonl         --n-per-language 500 --balance-scores
 """
 
 import argparse
@@ -28,8 +14,6 @@ from collections import Counter, defaultdict
 
 import pandas as pd
 
-# The ten SwitchLingua languages used for the validation, each paired with English.
-# German_French.csv and Can_Eng.csv (Cantonese) are deliberately left out.
 SWITCHLINGUA_FILES = {
     "ar": "Arabic_eng.csv",
     "zh": "Chinese_eng.csv",
@@ -45,16 +29,14 @@ SWITCHLINGUA_FILES = {
 
 
 def parse_text(cell):
-    """Text to judge from a `data_generation_result` cell: a Python-literal list
-    of utterances, joined with newlines. Returns None if there is no usable text."""
+    """Text to judge from a `data_generation_result` cell: a Python-literal list of utterances,
+    joined with newlines."""
     if not isinstance(cell, str) or not cell.strip():
         return None
 
     try:
         value = ast.literal_eval(cell)
     except (ValueError, SyntaxError):
-        # A cell that is not a Python literal at all is taken as plain text; one
-        # that starts like a list but does not parse is broken, not text.
         if cell.lstrip().startswith(("[", "{", "(")):
             return None
         value = cell
@@ -71,8 +53,7 @@ def parse_text(cell):
 
 
 def parse_reference_score(cell):
-    """`fluency_score` from a `fluency_result` cell (a Python-literal dict).
-    Returns None, never a guess, when the score is missing or not numeric."""
+    """`fluency_score` from a `fluency_result` cell (a Python-literal dict)."""
     if not isinstance(cell, str):
         return None
 
@@ -92,8 +73,7 @@ def parse_reference_score(cell):
 
 
 def load_switchlingua_language(path, code):
-    """Read one SwitchLingua CSV. Returns (records, n_dropped); rows whose text or
-    fluency score cannot be parsed are dropped and counted."""
+    """Read one SwitchLingua CSV."""
     df = pd.read_csv(path)
     records, n_dropped = [], 0
 
@@ -106,7 +86,6 @@ def load_switchlingua_language(path, code):
             continue
 
         records.append({
-            # No "/" in ids: lid.py creates a directory per dirname(id).
             "id": f"switchlingua__{code}__{row_number}",
             "thinking": text,
             "language": code,
@@ -119,9 +98,7 @@ def load_switchlingua_language(path, code):
 
 
 def sample_records(records, n, seed, balance_scores=False):
-    """Seeded sample of up to n records. With balance_scores, the sample is spread
-    as evenly as possible over reference-score levels; a level with too few rows
-    contributes all of them and its unused share goes to the other levels."""
+    """Seeded sample of up to n records."""
     rng = random.Random(seed)
 
     if n >= len(records):
@@ -134,7 +111,6 @@ def sample_records(records, n, seed, balance_scores=False):
     for record in records:
         by_level[record["reference_score"]].append(record)
 
-    # Fill the scarcest levels first so their leftover quota can be redistributed.
     levels = sorted(by_level, key=lambda level: (len(by_level[level]), level))
     sample, remaining = [], n
     for i, level in enumerate(levels):

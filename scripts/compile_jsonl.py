@@ -1,5 +1,3 @@
-# compile_jsonl.py
-
 import argparse
 import pandas as pd
 import tqdm

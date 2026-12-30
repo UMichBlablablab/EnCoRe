@@ -5,7 +5,6 @@
 # test*.R, so the two runners never pick up each other's files.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
-# The R helpers are sourced relative to the repository root.
 export CSR_ROOT="${CSR_ROOT:-$(cd .. && pwd)}"
 Rscript -e 'testthat::test_dir(".", reporter = "summary")'
 python -m pytest . -q

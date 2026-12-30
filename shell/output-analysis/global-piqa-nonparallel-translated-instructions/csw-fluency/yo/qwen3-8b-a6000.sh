@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH --job-name=qwen3-8b-fl-yo-ti-a6000        # Job name
+#SBATCH --job-name=qwen3-8b-fl-yo-ti-a6000
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
-#SBATCH --gres=gpu:A6000:2   # A6000 variant: 2x48GB via TP=2 (lid.py defaults tensor_parallel_size to GPU count); see A6000-VARIANTS.md
+#SBATCH --gres=gpu:A6000:2
 
 start_time=$(date +%s)
 
@@ -20,9 +20,6 @@ MANIFEST=shell/output-analysis/global-piqa-nonparallel-translated-instructions/c
 FLUENCY_DIR=${CSR_WORK}/reasoning-behavior/csw-fluency/global-piqa-nonparallel-translated-instructions/yo/Qwen/Qwen3-8B
 
 if [ "${SKIP_FLUENCY:-0}" -ne 1 ]; then
-    # Fail fast if the matching instance-lid leaf hasn't produced its 7 gathered
-    # CSW outputs yet (run
-    # shell/output-analysis/global-piqa-nonparallel-translated-instructions/instance-lid/yo/qwen3-8b.sh first).
     missing=0
     while IFS= read -r p; do
         [ -z "$p" ] && continue
@@ -38,8 +35,6 @@ if [ "${SKIP_FLUENCY:-0}" -ne 1 ]; then
 
     mkdir -p "$FLUENCY_DIR"
 
-    # --full-path keeps the conditions distinguishable: all 7 inputs share the
-    # basename csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl.
     python scripts/concat_input_jsonl.py "$MANIFEST" \
         --output "$FLUENCY_DIR/inputs.jsonl" \
         --full-path
@@ -65,7 +60,6 @@ else
     fi
 fi
 
-# --- baseline ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/baseline_eval/yo/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$FLUENCY_DIR/fluency-outputs.jsonl" \
     > "$FLUENCY_DIR/fluency-outputs-baseline.jsonl"
@@ -75,7 +69,6 @@ python scripts/gather_csw.py \
     "$FLUENCY_DIR/fluency-outputs-baseline.jsonl" \
     "${CSR_WORK}/reasoning-behavior/baseline_eval/yo/Qwen/Qwen3-8B/fluency-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- langbridge ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/langbridge/yo/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$FLUENCY_DIR/fluency-outputs.jsonl" \
     > "$FLUENCY_DIR/fluency-outputs-langbridge.jsonl"
@@ -85,7 +78,6 @@ python scripts/gather_csw.py \
     "$FLUENCY_DIR/fluency-outputs-langbridge.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/langbridge/yo/Qwen/Qwen3-8B/fluency-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- mt ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/mt/yo/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$FLUENCY_DIR/fluency-outputs.jsonl" \
     > "$FLUENCY_DIR/fluency-outputs-mt.jsonl"
@@ -95,17 +87,6 @@ python scripts/gather_csw.py \
     "$FLUENCY_DIR/fluency-outputs-mt.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/mt/yo/Qwen/Qwen3-8B/fluency-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- native-bridge ---
-# grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/yo/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
-#     "$FLUENCY_DIR/fluency-outputs.jsonl" \
-#     > "$FLUENCY_DIR/fluency-outputs-native-langbridge.jsonl"
-
-# python scripts/gather_csw.py \
-#     "${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/yo/Qwen/Qwen3-8B/csw-ids-global-piqa-nonparallel-translated-instructions.jsonl" \
-#     "$FLUENCY_DIR/fluency-outputs-native-langbridge.jsonl" \
-#     "${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/yo/Qwen/Qwen3-8B/fluency-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
-
-# --- parallel-prompts ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/yo/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$FLUENCY_DIR/fluency-outputs.jsonl" \
     > "$FLUENCY_DIR/fluency-outputs-parallel-prompts.jsonl"
@@ -115,7 +96,6 @@ python scripts/gather_csw.py \
     "$FLUENCY_DIR/fluency-outputs-parallel-prompts.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/yo/Qwen/Qwen3-8B/fluency-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- strategic-csw ---
 grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/yo/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
     "$FLUENCY_DIR/fluency-outputs.jsonl" \
     > "$FLUENCY_DIR/fluency-outputs-strategic-csw.jsonl"
@@ -124,16 +104,6 @@ python scripts/gather_csw.py \
     "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/yo/Qwen/Qwen3-8B/csw-ids-global-piqa-nonparallel-translated-instructions.jsonl" \
     "$FLUENCY_DIR/fluency-outputs-strategic-csw.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/yo/Qwen/Qwen3-8B/fluency-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
-
-# --- synthetic-csw ---
-# grep -F '"source_file": "${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/yo/Qwen/Qwen3-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"' \
-#     "$FLUENCY_DIR/fluency-outputs.jsonl" \
-#     > "$FLUENCY_DIR/fluency-outputs-synthetic-csw.jsonl"
-
-# python scripts/gather_csw.py \
-#     "${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/yo/Qwen/Qwen3-8B/csw-ids-global-piqa-nonparallel-translated-instructions.jsonl" \
-#     "$FLUENCY_DIR/fluency-outputs-synthetic-csw.jsonl" \
-#     "${CSR_WORK}/reasoning-behavior/sft_data/synthetic-csw/yo/Qwen/Qwen3-8B/fluency-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
 end_time=$(date +%s)
 elapsed=$((end_time - start_time))

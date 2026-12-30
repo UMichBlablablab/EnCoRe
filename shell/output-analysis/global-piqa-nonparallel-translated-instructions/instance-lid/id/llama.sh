@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=llama-lid-id-ti        # Job name
+#SBATCH --job-name=llama-lid-id-ti
 #SBATCH --output=slurm-out/slurm-%j.out
 #SBATCH --partition=gpu
-#SBATCH --time=04:00:00                   # Max wall time
+#SBATCH --time=04:00:00
 
 #SBATCH --gres=gpu:A100:1
 
@@ -20,8 +20,6 @@ MANIFEST=shell/output-analysis/global-piqa-nonparallel-translated-instructions/i
 LID_DIR=${CSR_WORK}/reasoning-behavior/instance-lid/global-piqa-nonparallel-translated-instructions/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B
 
 if [ "${SKIP_LID:-0}" -ne 1 ]; then
-    # Fail fast if any of the compute-metrics outputs this manifest lists haven't been
-    # produced yet (run the matching shell/compute-metrics/global-piqa-nonparallel-translated-instructions/*/<lang>/<model>.sh first).
     missing=0
     while IFS= read -r p; do
         [ -z "$p" ] && continue
@@ -66,7 +64,6 @@ python scripts/postprocess_lid.py \
     "$LID_DIR/lid-outputs-post.jsonl" \
     --piqa
 
-# --- baseline ---
 grep -F '"source_file": "base-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl"' "$LID_DIR/lid-outputs-post.jsonl" \
     > "$LID_DIR/lid-outputs-post-baseline.jsonl"
 
@@ -79,7 +76,6 @@ python scripts/gather_csw.py \
     "${CSR_WORK}/reasoning-behavior/baseline_eval/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/base-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl" \
     "${CSR_WORK}/reasoning-behavior/baseline_eval/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- langbridge ---
 grep -F '"source_file": "langbridge-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl"' "$LID_DIR/lid-outputs-post.jsonl" \
     > "$LID_DIR/lid-outputs-post-langbridge.jsonl"
 
@@ -92,7 +88,6 @@ python scripts/gather_csw.py \
     "${CSR_WORK}/reasoning-behavior/sft_data/langbridge/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/langbridge-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/langbridge/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- mt ---
 grep -F '"source_file": "mt-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl"' "$LID_DIR/lid-outputs-post.jsonl" \
     > "$LID_DIR/lid-outputs-post-mt.jsonl"
 
@@ -105,7 +100,6 @@ python scripts/gather_csw.py \
     "${CSR_WORK}/reasoning-behavior/sft_data/mt/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/mt-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/mt/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- native-langbridge ---
 grep -F '"source_file": "native-bridge-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl"' "$LID_DIR/lid-outputs-post.jsonl" \
     > "$LID_DIR/lid-outputs-post-native-langbridge.jsonl"
 
@@ -118,7 +112,6 @@ python scripts/gather_csw.py \
     "${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/native-bridge-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/native-bridge/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- parallel-prompts ---
 grep -F '"source_file": "pp-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl"' "$LID_DIR/lid-outputs-post.jsonl" \
     > "$LID_DIR/lid-outputs-post-parallel-prompts.jsonl"
 
@@ -131,7 +124,6 @@ python scripts/gather_csw.py \
     "${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/pp-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/parallel-prompts/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- strategic-csw ---
 grep -F '"source_file": "strategic-csw-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl"' "$LID_DIR/lid-outputs-post.jsonl" \
     > "$LID_DIR/lid-outputs-post-strategic-csw.jsonl"
 
@@ -144,7 +136,6 @@ python scripts/gather_csw.py \
     "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/strategic-csw-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl" \
     "${CSR_WORK}/reasoning-behavior/sft_data/strategic-csw/id/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/csw-outputs-global-piqa-nonparallel-translated-instructions.jsonl"
 
-# --- synthetic-csw ---
 grep -F '"source_file": "synthetic-csw-id-DeepSeek-R1-Distill-Llama-8B-test-v13-global-piqa-nonparallel-translated-instructions.jsonl"' "$LID_DIR/lid-outputs-post.jsonl" \
     > "$LID_DIR/lid-outputs-post-synthetic-csw.jsonl"
 

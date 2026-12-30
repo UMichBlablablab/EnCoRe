@@ -1,49 +1,8 @@
 #!/usr/bin/env Rscript
-#
-# Paper Figure 2 (taxonomy / CoRe corpus), recoded with the SFT output-analysis
-# definitions used by notebooks/pooled-lmer.R --coding=boundary. This script sits
-# alongside notebooks/lme-model-final-final.Rmd (the original Figure 2) and does not
-# replace it. Differences from the Rmd:
-#
-#   - Input is taxonomy-lmer-recoded/ (scripts/recode_taxonomy_rows.py), not
-#     taxonomy-lmer/. Metrics come from the fixed get_csw_metrics.py. Code-switching
-#     within the reasoning (c_i = intra_reasoning_csw) is decided by instance-level LID,
-#     with the monolingual override. Every trace is kept (about 5,780 rather than the
-#     Rmd's 2,911 rows that survived drop_na on every metric and rating).
-#   - Right panel: the SFT accuracy model, with the terms that don't exist here removed
-#     (condition, train_exs and mt; every taxonomy trace is an untuned "Baseline"):
-#       correct ~ dataset + model + switch_prompt_reasoning + switch_reasoning_answer +
-#                 intra_reasoning_csw + empty_reasoning + c_i*z(metric)... +
-#                 matrix_lang + (1 | language) + (1 | id)
-#     Each metric is z-scored among code-switched traces and set to 0 elsewhere
-#     (recode_boundary()). id is the question (taxonomy_question_id()). The model is
-#     refit once with the worst VIF offender dropped, as pooled-lmer.R --vif-mode=once
-#     does; both fits are written out, and the refit is the one plotted.
-#   - Left panel: per-language means and shares (taxonomy_heatmap_summary()), one tile
-#     per cell. The Rmd drew one tile per trace, so each of its cells showed the last
-#     trace drawn.
-#
-# Run (CPU only, a few minutes):
-#   Rscript notebooks/taxonomy-lmer-recoded.R
-#   # MMLU ProX Lite re-scored data (scripts/rescore_mmlu_prox_taxonomy.py):
-#   Rscript notebooks/taxonomy-lmer-recoded.R \
-#       --in-dir=taxonomy-lmer-recoded-rescored --tag=rescored
-# --tag=<t> appends _<t> to every output name below.
-# Outputs. Each is written only if it doesn't already exist; nothing is overwritten.
-# If the coefficient CSV already exists, it is read back and the model is not refit,
-# so a re-run only re-plots.
-#   results/taxonomy-lmer/taxonomy_glmer_coefs_boundary.csv
-#   results/taxonomy-lmer/taxonomy_glmer_fit_summary_boundary.csv
-#   results/taxonomy-lmer/taxonomy_heatmap_summary_boundary.csv
-#   figures/taxonomy-lmer/taxonomy_behaviors_forest_boundary.pdf
-#   figures/taxonomy-lmer/taxonomy_behaviors_heatmap_boundary.pdf
-# (A first run also wrote figures/taxonomy-lmer/taxonomy_behaviors_boundary.pdf, where
-# empty_reasoning's CI stretched the x-axis. It is superseded by the _forest_ file.)
-#
-# empty_reasoning stays in the model as a control but is not plotted: only 6 traces
-# have an empty <think>, all of them incorrect, so its coefficient is quasi-separated
-# (SE of about 1e4).
-
+# Figure 2: regression of accuracy on code-switching behaviors in CoRe.
+#   Rscript notebooks/taxonomy-lmer-recoded.R [--in-dir=taxonomy-lmer] [--tag=TAG]
+# Writes results/taxonomy-lmer/*_<tag>.csv and figures/taxonomy-lmer/*_<tag>.pdf. Existing files are
+# kept; if the coefficient CSV exists it is replotted, not refit.
 suppressPackageStartupMessages({
   library(broom.mixed)
   library(car)
@@ -79,8 +38,6 @@ if (length(existing) == length(out_files)) {
 }
 if (length(existing) > 0) cat("Keeping existing outputs (not overwritten):", paste(existing, collapse = ", "), "\n")
 
-# --- Load + recode -----------------------------------------------------------------
-
 files <- sort(list.files(in_dir, pattern = "-scored-lmer\\.jsonl$", full.names = TRUE))
 if (length(files) == 0) stop("no recoded files in ", in_dir, " -- run scripts/recode_taxonomy_rows.py first")
 df <- bind_rows(lapply(files, function(f) {
@@ -97,8 +54,6 @@ cat(sprintf("Loaded %d traces from %d files (%d languages, %d models, %d questio
 cat(sprintf("intra_reasoning_csw = %.1f%%, switch_prompt_reasoning = %.1f%%, switch_reasoning_answer = %.1f%%\n",
             100 * mean(df$intra_reasoning_csw), 100 * mean(df$switch_prompt_reasoning),
             100 * mean(df$switch_reasoning_answer)))
-
-# --- Right panel: accuracy model -----------------------------------------------------
 
 FOREST_EXCLUDE_TERMS <- "empty_reasoning"
 
@@ -133,7 +88,6 @@ print(summary(model))
 vif_info <- vif_info_of(model)
 fits <- list(list(model = model, fi = fi, vif = vif_info, analysis = "adjusted"))
 
-# pooled-lmer.R --vif-mode=once: drop the single term choose_vif_drop_term() picks, refit.
 drop_term <- choose_vif_drop_term(vif_info, fi$kept_fixed)
 if (!is.na(drop_term)) {
   cat(sprintf("VIF (%s) > %.2f flagged: %s -- refitting without '%s'\n",
@@ -163,7 +117,6 @@ if (!file.exists(out_files[["summary"]])) {
 }
 
 if (!file.exists(out_files[["forest"]])) {
-  # The VIF refit when there is one, else the full model -- the same one pooled-lmer.R plots.
   plotted_analysis <- if ("adjusted_vif-dropped" %in% coefs$analysis) "adjusted_vif-dropped" else "adjusted"
   behavior <- coefs %>%
     filter(analysis == plotted_analysis,
@@ -175,16 +128,12 @@ if (!file.exists(out_files[["forest"]])) {
   cat("Saved:", out_files[["forest"]], "\n")
 }
 
-# --- Left panel: per-language summary heatmap ---------------------------------------
-
 heat <- taxonomy_heatmap_summary(df)
 if (!file.exists(out_files[["heat"]])) {
   write.csv(heat, out_files[["heat"]], row.names = FALSE)
   cat("Saved:", out_files[["heat"]], "\n")
 }
 
-# Paper style (resource-level panels, starred within-CSW rows); the same plot
-# notebooks/taxonomy-heatmap-paper.R replots from the CSV above.
 hp <- taxonomy_heatmap_plot(heat)
 if (!file.exists(out_files[["heatmap"]])) {
   ggsave(out_files[["heatmap"]], plot = hp, width = 6.5, height = 3.6, device = cairo_pdf)

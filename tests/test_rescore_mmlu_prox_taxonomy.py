@@ -1,12 +1,4 @@
-# test_rescore_mmlu_prox_taxonomy.py
-#
-# Covers scripts/rescore_mmlu_prox_taxonomy.py. Every MMLU ProX Lite row in
-# taxonomy-lmer/ has correct=False because scripts/ingest_data.py stored the answer
-# key as a stringified pandas Series ("382    J\nName: answer, dtype: object"), which
-# the original scorer compared to a single letter. The re-score takes the gold
-# letter from li-lab/MMLU-ProX-Lite (by question_id), cross-checks it against the
-# letter embedded in that string, and re-parses the model's answer with
-# answer_parsing.parse_mmlu_prox_letter().
+# Covers scripts/rescore_mmlu_prox_taxonomy.py.
 
 import json
 import os
@@ -38,8 +30,6 @@ def _series(rowidx, letter):
     return "{}    {}\nName: answer, dtype: object".format(rowidx, letter)
 
 
-# --- reference_letter_from_series_str ------------------------------------------
-
 def test_reference_letter_from_series_str_extracts_letter():
     assert reference_letter_from_series_str(_series(382, "J")) == "J"
     assert reference_letter_from_series_str(_series(0, "a")) == "A"
@@ -49,8 +39,6 @@ def test_reference_letter_from_series_str_none_for_other_formats():
     assert reference_letter_from_series_str("J") is None
     assert reference_letter_from_series_str(None) is None
 
-
-# --- rescore_lmer_rows -----------------------------------------------------------
 
 def _scored(qid, answer, ref_letter):
     return {"answer": answer, "reference": _series(7, ref_letter)}
@@ -117,8 +105,6 @@ def test_rescore_raises_when_question_id_not_in_gold():
         rescore_lmer_rows(rows, scored, {"ar": {452: "J"}})
 
 
-# --- rescore_directory -----------------------------------------------------------
-
 def _fixture(tmp_path):
     lmer_dir = tmp_path / "taxonomy-lmer"
     scored_dir = tmp_path / "fluency_output"
@@ -157,7 +143,7 @@ def test_rescore_directory_writes_every_language(tmp_path):
     assert ar[1] == {"id": "UniMoral__m__ar__RQ1_1", "language": "ar", "correct": True}
     assert _read_jsonl(out_dir / "yo-scored-lmer.jsonl") == [
         {"id": "Global MMLU Lite__m__yo__q", "language": "yo", "correct": False}]
-    assert loaded == ["ar"]  # gold only loaded for languages that have ProX rows
+    assert loaded == ["ar"]
 
 
 def test_rescore_directory_never_overwrites(tmp_path):
@@ -168,7 +154,7 @@ def test_rescore_directory_never_overwrites(tmp_path):
     total = rescore_directory(str(lmer_dir), str(scored_dir), str(out_dir), gold_loader=lambda lang: {452: "J"},
                               log=lambda *_: None)
 
-    assert total == 1  # only yo written
+    assert total == 1
     assert _read_jsonl(out_dir / "ar-scored-lmer.jsonl") == [{"sentinel": 1}]
 
 
@@ -183,8 +169,6 @@ def test_rescore_directory_leaves_no_file_on_error(tmp_path):
     assert not (out_dir / "ar-scored-lmer.jsonl").exists()
     assert not (out_dir / "ar-scored-lmer.jsonl.tmp").exists()
 
-
-# --- SFT-parser fallback (parse_mmlu_letter when the suffix regex finds nothing) --
 
 def test_rescore_suffix_match_is_recorded_as_suffix():
     rows = [{"id": PROX.format(452), "language": "ar", "correct": False}]

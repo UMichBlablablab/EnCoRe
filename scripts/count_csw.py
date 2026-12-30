@@ -1,4 +1,3 @@
-# count_csw.py
 # Usage: python scripts/count_csw.py <input> <output>
 
 import argparse

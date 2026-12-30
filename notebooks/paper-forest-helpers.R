@@ -1,9 +1,3 @@
-# Helper functions for notebooks/paper-forest-3panel.R -- the paper's three-panel forest
-# figure (Pooled | Global MMLU | Global PIQA) of the behavior -> accuracy glmer fits. 
-# Estimates/CIs are from the coefficient CSV. 
-# Base R only (no packages needed to source); tested in tests/test-paper-forest-helpers.R.
-
-# Rows shown
 PAPER_TERM_LABELS <- c(
   "accuracy_w" = "Accuracy of code-switching",
   "switch_reasoning_answer" = "Switches language between end of reasoning and beginning of final answer",
@@ -23,7 +17,6 @@ PAPER_SCOPE_ORDER <- names(PAPER_SCOPE_LABELS)
 
 LOG_ODDS_XLAB <- "Change in log odds of correct final answer"
 
-# "Pooled (n = 80,532)" etc., from the fit summary's n_obs for that exact fit.
 paper_panel_label <- function(scope, summary_df, mt_variant, analysis) {
   vapply(scope, function(s) {
     hit <- summary_df[summary_df$scope == s & summary_df$mt_variant == mt_variant &
@@ -33,13 +26,6 @@ paper_panel_label <- function(scope, summary_df, mt_variant, analysis) {
   }, character(1), USE.NAMES = FALSE)
 }
 
-# One row per (scope, shown term) with `label` (factor, levels bottom -> top ordered by
-# the pooled estimate so every panel shares a row order) and `panel` (factor in
-# PAPER_SCOPE_ORDER). Errors if any scope or shown term is missing -- unless
-# allow_missing_terms = TRUE (e.g. the Gemma-teacher fit, where build_formula() drops a
-# matrix_lang level that never occurs): then a missing term only warns and is left
-# blank in that panel, and a term absent from pooled goes to the bottom of the axis.
-# A missing scope is always an error.
 paper_forest_data <- function(coefs_df, summary_df, mt_variant = "en2xx", analysis = "adjusted_vif-dropped",
                               allow_missing_terms = FALSE) {
   d <- coefs_df[coefs_df$mt_variant == mt_variant & coefs_df$analysis == analysis &
@@ -65,7 +51,6 @@ paper_forest_data <- function(coefs_df, summary_df, mt_variant = "en2xx", analys
   d
 }
 
-# Default figure filename, e.g. "forest-3panel-adjusted_vif-dropped-en2xx_final.pdf".
 paper_forest_out_name <- function(analysis, mt_variant, tag) {
   suffix <- if (nzchar(tag)) paste0("_", tag) else ""
   paste0("forest-3panel-", analysis, "-", mt_variant, suffix, ".pdf")

@@ -1,17 +1,5 @@
-# curate_native_bridge.py
-"""
-Usage example:
-    python curate_native_bridge.py \
-        demonstrations.jsonl \
-        --cot cot_field \
-        --answer answer_field \
-        --data_output_dir ./output \
-        --language fr \
-        --model Qwen/Qwen2-7B \
-        --token_budget 100000 \
-        --max_output_tokens 2048 \
-        --exclude path/to/exclude_data1 path/to/exclude_data2 \
-        --debug
+"""Usage example:
+    python curate_native_bridge.py         demonstrations.jsonl         --cot cot_field         --answer answer_field         --data_output_dir ./output         --language fr         --model Qwen/Qwen2-7B         --token_budget 100000         --max_output_tokens 2048         --exclude path/to/exclude_data1 path/to/exclude_data2         --debug
 """
 
 import argparse
@@ -39,14 +27,12 @@ def format_response(example, model, cot, answer, language):
     if model in {"Qwen/Qwen3-8B", "microsoft/Phi-4-reasoning", "deepseek-ai/DeepSeek-R1-Distill-Llama-8B"}: 
         return example[cot].strip() + "</think>" + "\n\n" + example[answer].strip()
     elif model == "ibm-granite/granite-4.0-h-tiny":
-        # https://docs.vllm.ai/en/latest/api/vllm/reasoning/granite_reasoning_parser/
         return GRANITE_LANGUAGE2RESPONSE[language][0] + example[cot].strip() + "\n\n" + GRANITE_LANGUAGE2RESPONSE[language][1] \
             + example[answer].strip()
     else:
         raise NotImplementedError("Unrecognized model: {}".format(model))
         
 def preprocess_function(example, tgt_language, metadata, prefixes, tgt_model, cot, answer):
-    # fetch prompts and answers in tgt_language corresponding to question id in example
 
     key = "id" if "id" in example else "sample_id"
     try:
@@ -100,7 +86,6 @@ def preprocess_function(example, tgt_language, metadata, prefixes, tgt_model, co
 def main(demonstrations, cot, answer, data_output_dir, language, model, 
          token_budget, debug,
          exclude, max_output_tokens):
-    # load input data
     demonstrations_list = []
     
     with open(demonstrations, "r", encoding="utf8") as f:
@@ -131,7 +116,6 @@ def main(demonstrations, cot, answer, data_output_dir, language, model,
     metadata = {"Global MMLU": load_dataset("CohereLabs/Global-MMLU", language)["test"].to_pandas()}
     
     if debug:
-        # Debug: Check for dict fields before creating HFDataset
         print("\n=== Checking for problematic dict fields ===")
         for i, example in enumerate(data):
             for key, value in example.items():
@@ -152,7 +136,6 @@ def main(demonstrations, cot, answer, data_output_dir, language, model,
         for ex in data[:10]:
             print(ex)
             
-    # build training tuples
     print("Constructing training tuples")
     
     prefixes_df = pd.DataFrame()
@@ -169,7 +152,6 @@ def main(demonstrations, cot, answer, data_output_dir, language, model,
                              "model": Value("string"),
                              })
     
-    # create HF dataset
     data = data.map(preprocess_function, 
                     fn_kwargs={"tgt_language": language, 
                                "metadata": metadata, 

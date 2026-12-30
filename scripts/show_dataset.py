@@ -1,4 +1,3 @@
-# show_dataset.py
 # Usage: python scripts/show_dataset.py <path2dataset> <n>
 import argparse
 from datasets import load_from_disk
